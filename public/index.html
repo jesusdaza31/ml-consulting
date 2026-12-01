@@ -12,7 +12,7 @@
     <link rel="apple-touch-icon" href="assets/logopestaña.png">
 
     <meta name="description"
-          content="ML Consulting Services LLC — impuestos, formas migratorias, seguros y servicios notariales para la comunidad hispana en Georgia. Agenda tu cita por WhatsApp.">
+          content="ML Consulting Services, LLC — soluciones tributarias, contables, financieras, seguros, traducciones, notaría y preparación de documentos migratorios en Lilburn, GA 30044. Atención en español.">
 
     <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -30,6 +30,9 @@
 </head>
 
 <body>
+
+    <!-- Copos de nieve navideños -->
+    <canvas id="snowCanvas" aria-hidden="true"></canvas>
 
     <!-- ========================= -->
     <!-- PRELOADER -->
@@ -64,8 +67,9 @@
                     <li><a href="#inicio">Inicio</a></li>
                     <li><a href="#servicios">Servicios</a></li>
                     <li><a href="#nosotros">Nosotros</a></li>
-                    <li><a href="#ceo">Nuestra CEO</a></li>
+                    <li><a href="#ceo">Fundadora</a></li>
                     <li><a href="#testimonios">Testimonios</a></li>
+                    <li><a href="#faq">Preguntas</a></li>
                     <li><a href="#contacto">Contacto</a></li>
 
                 </ul>
@@ -107,21 +111,27 @@
 
             <div class="hero-content">
 
-                <span class="hero-overline">
-                    <i class="fa-solid fa-star-of-life"></i>
-                    Est. 2019
-                </span>
+                <div class="hero-badges">
+                    <span class="hero-overline">
+                        <i class="fa-solid fa-star-of-life"></i>
+                        Est. 2019
+                    </span>
+                    <span class="holiday-pill">
+                        <i class="fa-regular fa-snowflake"></i>
+                        ¡Felices Fiestas! • Temporada Navideña
+                    </span>
+                </div>
 
                 <h1>ML Consulting Services, LLC</h1>
 
                 <p class="hero-tagline">
-                    Taxes, Insurance, Notary, Immigration Forms, and more...
+                    Tu confianza, nuestro compromiso.
                 </p>
 
                 <p class="hero-intro">
-                    Acompañamos a la comunidad hispana en cada paso: impuestos, trámites
-                    migratorios, seguros y servicios notariales, con la experiencia de un
-                    equipo que entiende tus necesidades y te brinda tranquilidad.
+                    Soluciones tributarias, contables, financieras, seguros, traducciones, notaría y
+                    preparación de documentos migratorios para personas, familias, emprendedores y
+                    empresas en Estados Unidos. <strong>Atención 100% en español.</strong>
                 </p>
 
                 <div class="hero-buttons">
@@ -132,6 +142,11 @@
                         Agenda tu cita
                     </a>
 
+                    <a href="tel:+16787919957" class="btn-secondary">
+                        <i class="fa-solid fa-phone"></i>
+                        Llamar (678) 791-9957
+                    </a>
+
                     <a href="#servicios" class="btn-secondary">
                         Conoce nuestros servicios
                     </a>
@@ -140,8 +155,9 @@
 
                 <ul class="hero-trust">
 
-                    <li><i class="fa-solid fa-circle-check"></i> Más de 1,000 clientes</li>
-                    <li><i class="fa-solid fa-circle-check"></i> Desde 2019</li>
+                    <li><i class="fa-solid fa-circle-check"></i> 1,000+ clientes satisfechos</li>
+                    <li><i class="fa-solid fa-circle-check"></i> 10+ años de experiencia</li>
+                    <li><i class="fa-solid fa-location-dot"></i> Lilburn, GA 30044</li>
 
                 </ul>
 
@@ -195,23 +211,23 @@
         <div class="container stats-grid">
 
             <div class="stat">
+                <span class="stat-number" data-target="2019" data-base="1900" data-no-format="true">1900</span>
+                <span class="stat-label">Año de fundación</span>
+            </div>
+
+            <div class="stat">
+                <span class="stat-number" data-target="10" data-suffix="+">0</span>
+                <span class="stat-label">Años de experiencia</span>
+            </div>
+
+            <div class="stat">
                 <span class="stat-number" data-target="1000" data-suffix="+">0</span>
-                <span class="stat-label">Clientes ayudados</span>
-            </div>
-
-            <div class="stat">
-                <span class="stat-number" data-target="2019" data-base="1900">1900</span>
-                <span class="stat-label">Desde nuestra fundación</span>
-            </div>
-
-            <div class="stat">
-                <span class="stat-number" data-target="5">0</span>
-                <span class="stat-label">Servicios integrales</span>
+                <span class="stat-label">Clientes satisfechos</span>
             </div>
 
             <div class="stat">
                 <span class="stat-number" data-target="100" data-suffix="%">0</span>
-                <span class="stat-label">Compromiso con cada cliente</span>
+                <span class="stat-label">Atención en español</span>
             </div>
 
         </div>
@@ -230,11 +246,11 @@
 
                 <span class="section-tag">Nuestros Servicios</span>
 
-                <h2>Todo lo que necesitas en un solo lugar</h2>
+                <h2>Soluciones integrales para personas, familias y empresas</h2>
 
                 <p>
-                    Soluciones integrales para personas y negocios, con un trato
-                    profesional, ético y personalizado.
+                    Atención profesional, humana y personalizada en tu propio idioma,
+                    con soluciones confiables en cada etapa.
                 </p>
 
             </div>
@@ -243,32 +259,50 @@
 
                 <div class="card">
                     <span class="card-icon"><i class="fa-solid fa-file-invoice-dollar"></i></span>
-                    <h3>Impuestos</h3>
-                    <p>Preparación de impuestos personales y corporativos.</p>
-                </div>
-
-                <div class="card">
-                    <span class="card-icon"><i class="fa-solid fa-passport"></i></span>
-                    <h3>Formas Migratorias</h3>
-                    <p>Preparación y solicitud de formas migratorias.</p>
+                    <h3>Servicios tributarios y asistencia ante el IRS</h3>
+                    <ul class="service-list">
+                        <li><i class="fa-solid fa-check"></i> Preparación de impuestos personales y corporativos.</li>
+                        <li><i class="fa-solid fa-check"></i> Asistencia con cartas y notificaciones del IRS, auditorías, planes de pago y alternativas de alivio de deuda tributaria.</li>
+                        <li><i class="fa-solid fa-check"></i> Asistencia en la solicitud del ITIN.</li>
+                    </ul>
                 </div>
 
                 <div class="card">
                     <span class="card-icon"><i class="fa-solid fa-building"></i></span>
-                    <h3>Registro de Empresas</h3>
-                    <p>Registro de empresas en el Estado de Georgia.</p>
+                    <h3>Contabilidad y servicios empresariales</h3>
+                    <ul class="service-list">
+                        <li><i class="fa-solid fa-check"></i> Contabilidad, planificación y asesoría financiera para personas y empresas.</li>
+                        <li><i class="fa-solid fa-check"></i> Registro y creación de compañías.</li>
+                    </ul>
                 </div>
 
                 <div class="card">
                     <span class="card-icon"><i class="fa-solid fa-shield-heart"></i></span>
-                    <h3>Seguros</h3>
-                    <p>Salud, complementarios y seguros de vida.</p>
+                    <h3>Seguros y auditorías de seguros</h3>
+                    <ul class="service-list">
+                        <li><i class="fa-solid fa-check"></i> Seguros de salud y seguros de vida.</li>
+                        <li><i class="fa-solid fa-check"></i> Auditorías de seguros de compensación laboral (Workers’ Compensation) y responsabilidad civil general (General Liability).</li>
+                    </ul>
                 </div>
 
                 <div class="card">
                     <span class="card-icon"><i class="fa-solid fa-scale-balanced"></i></span>
-                    <h3>Asesoría Notaria</h3>
-                    <p>Asesoría contable, financiera, fiscal y notaria.</p>
+                    <h3>Traducciones y servicios notariales</h3>
+                    <ul class="service-list">
+                        <li><i class="fa-solid fa-check"></i> Traducción de documentos del inglés al español y del español al inglés.</li>
+                        <li><i class="fa-solid fa-check"></i> Servicios de notaría y gestión de apostillado de documentos.</li>
+                    </ul>
+                </div>
+
+                <div class="card">
+                    <span class="card-icon"><i class="fa-solid fa-passport"></i></span>
+                    <h3>Preparación de documentos migratorios</h3>
+                    <ul class="service-list">
+                        <li><i class="fa-solid fa-check"></i> Documentación para solicitudes de asilo, permisos de trabajo, TPS, cartas, peticiones familiares y ajuste de estatus.</li>
+                    </ul>
+                    <p class="service-disclaimer">
+                        Los servicios de preparación de documentos migratorios son de carácter administrativo y no constituyen asesoría ni representación legal.
+                    </p>
                 </div>
 
             </div>
@@ -321,43 +355,99 @@
                 <div class="about-content">
 
                     <p>
-                        ML Consulting Services es una LLC (Limited Liability Company) encargada
-                        de brindar soluciones integrales en impuestos, asesorías financieras, y
-                        trámites administrativos. Entre los servicios que ofrecemos se
-                        encuentran: preparación de impuestos personales y corporativos,
-                        preparación y solicitud de formas migratorias, registro de empresas en el
-                        Estado de Georgia, cotización de seguros de salud, complementarios y
-                        seguros de vida, asesoría contable, financiera fiscal y notaria.
+                        ML Consulting Services es una empresa multiservicios fundada en 2019 por
+                        María Loukidis, especializada en brindar soluciones tributarias, contables,
+                        financieras y administrativas a personas, familias, emprendedores y empresas
+                        en Estados Unidos.
                     </p>
 
                     <p>
-                        Establecida en 2019 por su CEO la Licenciada Maria Loukidis, con el sueño
-                        de ayudar a la comunidad hispana en aspectos clave de su vida en Estados
-                        Unidos, ML Consulting Services, ha ayudado a mas de mil clientes a lo
-                        largo de los años a cumplir con sus obligaciones fiscales, gestionar sus
-                        trámites migratorios, registrar sus negocios y proteger su bienestar
-                        financiero con seguros adecuados.
-                    </p>
-
-                    <p>
-                        En ML Consulting Services LLC, tenemos un equipo capacitado que trabaja
-                        con compromiso, ética y profesionalismo para ofrecer un servicio
-                        personalizado y de calidad a la comunidad hispana. Nuestro lema es:
-                        "Deja todo en nuestras manos, estamos listos para brindarte el mejor
-                        servicio y sin estrés", porque creemos que cada cliente merece
-                        tranquilidad y confianza en cada proceso que realiza con nosotros.
+                        Desde sus inicios se ha caracterizado por su cercanía, profesionalismo y
+                        compromiso con la comunidad hispana, ofreciendo atención personalizada y
+                        servicios integrales en su propio idioma.
                     </p>
 
                     <blockquote class="lema">
                         <i class="fa-solid fa-quote-left"></i>
                         <p>
-                            "Deja todo en nuestras manos, estamos listos para brindarte
-                            el mejor servicio y sin estrés!"
+                            "Tu confianza, nuestro compromiso." — Deja todo en nuestras manos, estamos
+                            listos para brindarte el mejor servicio y sin estrés.
                         </p>
                     </blockquote>
 
                 </div>
 
+            </div>
+
+            <!-- Nuestra Historia -->
+            <div class="company-history">
+                <div class="history-head">
+                    <span class="section-tag">Nuestra Historia</span>
+                    <h3>Crecimiento junto a nuestra comunidad</h3>
+                </div>
+
+                <div class="history-grid">
+                    <div class="history-item">
+                        <span class="history-year">2019</span>
+                        <h4>Fundación</h4>
+                        <p>Fundación de ML Consulting Services con la visión de apoyar a la comunidad hispana.</p>
+                    </div>
+                    <div class="history-item">
+                        <span class="history-year">Enero 2021</span>
+                        <h4>Primera oficina</h4>
+                        <p>Apertura de la primera oficina en Plaza Las Américas, Suite D7, donde permaneció un año y medio.</p>
+                    </div>
+                    <div class="history-item">
+                        <span class="history-year">Segunda sede</span>
+                        <h4>Expansión en Lilburn</h4>
+                        <p>Traslado a 4634 Lawrenceville Hwy, Lilburn, Georgia, donde operó durante dos años.</p>
+                    </div>
+                    <div class="history-item history-item-current">
+                        <span class="history-year">Noviembre 2025</span>
+                        <h4>Sede actual</h4>
+                        <p>Inicio de operaciones en nuestra sede actual: 3993 Lawrenceville Hwy, Suite 130, Lilburn, GA 30044.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Misión, Visión y Valores -->
+            <div class="mvv-grid">
+                <div class="mvv-card">
+                    <span class="mvv-icon"><i class="fa-solid fa-bullseye"></i></span>
+                    <h3>Nuestra misión</h3>
+                    <p>
+                        Brindar soluciones integrales, accesibles y confiables a la comunidad hispana,
+                        mediante una atención profesional, humana y personalizada.
+                    </p>
+                </div>
+
+                <div class="mvv-card">
+                    <span class="mvv-icon"><i class="fa-solid fa-eye"></i></span>
+                    <h3>Nuestra visión</h3>
+                    <p>
+                        Consolidarnos como una empresa multiservicios de referencia para la comunidad
+                        hispana en Estados Unidos, reconocida por la excelencia, la confianza y el
+                        compromiso con el bienestar de nuestros clientes.
+                    </p>
+                </div>
+
+                <div class="mvv-card mvv-card-values">
+                    <div class="mvv-values-head">
+                        <span class="mvv-icon"><i class="fa-solid fa-gem"></i></span>
+                        <h3>Nuestros valores</h3>
+                    </div>
+                    <ul class="values-tags">
+                        <li>Profesionalismo</li>
+                        <li>Honestidad</li>
+                        <li>Transparencia</li>
+                        <li>Responsabilidad</li>
+                        <li>Confidencialidad</li>
+                        <li>Empatía</li>
+                        <li>Cercanía</li>
+                        <li>Excelencia</li>
+                        <li>Compromiso con la comunidad hispana</li>
+                    </ul>
+                </div>
             </div>
 
         </div>
@@ -403,66 +493,41 @@
 
                 <div class="ceo-content">
 
-                    <h3 class="ceo-title">Licenciada Maria Loukidis A.</h3>
+                    <h3 class="ceo-title">María Loukidis A.</h3>
 
-                    <span class="ceo-role">CEO | ML Consulting Services</span>
+                    <span class="ceo-role">CEO y fundadora | ML Consulting Services</span>
 
                     <p class="ceo-intro">"Bienvenidos,"</p>
 
                     <p>
-                        Soy Maria Loukidis Alarcón, Licenciada en Administración, con
-                        mención en Mercadeo y especialización en Finanzas, graduada en la
-                        Universidad Rafael Belloso Chacín (URBE) en Venezuela. Nací en
-                        Maracaibo, Estado Zulia, Venezuela, y en 2014 tomé la decisión de
-                        emigrar a Estados Unidos en busca de nuevas oportunidades. Desde
-                        entonces, mi camino ha estado marcado por el esfuerzo, la formación
-                        constante y la vocación de servicio.
+                        Profesional y empresaria venezolana, Licenciada en Administración con
+                        especialización en Finanzas y Marketing y formación universitaria en la
+                        Universidad Rafael Belloso Chacín (URBE) en Venezuela. En 2014 emigré a
+                        Estados Unidos en busca de nuevas oportunidades, iniciando un camino marcado
+                        por el esfuerzo, la formación constante y la vocación de servicio.
                     </p>
 
                     <p>
-                        Al llegar a Georgia, comencé desde cero con mi vida profesional,
-                        trabajando en distintos oficios mientras estudiaba inglés en
-                        Gwinnett Technical College, y me especializaba en la preparación de
-                        impuestos. En 2015 tuve la oportunidad de trabajar en mi primera
-                        temporada de impuestos, lo que me llevó a descubrir mi pasión por
-                        ayudar a la comunidad hispana en aspectos claves de su vida en este
-                        país.
+                        En Estados Unidos he complementado mi trayectoria con formación y credenciales
+                        en <strong>preparación de impuestos, seguros de salud y bienes raíces (Real Estate)</strong>,
+                        además de certificarme como preparadora de formas migratorias y Notario Público en el
+                        condado de Gwinnett.
                     </p>
 
                     <p>
-                        En 2019 decidí registrar mi empresa, ML Consulting Services LLC, con
-                        la visión de brindar soluciones integrales en impuestos, asesoría
-                        financiera y trámites administrativos. En 2021 logré abrir mi primera
-                        oficina al público, obtuve mi licencia como agente de seguros de vida
-                        y salud, y me certifiqué como preparadora de formas de migración.
-                        Luego, en 2023, me convertí en Notario Público en el condado de
-                        Gwinnett, ampliando así los servicios que ofrezco a mis clientes.
-                    </p>
-
-                    <p>
-                        A lo largo de los años, he obtenido más de 50 certificaciones en
-                        Venezuela y Estados Unidos, lo que me ha permitido consolidar una
-                        sólida trayectoria en el ámbito financiero, tributario y de servicios
-                        complementarios. Mi nombre está registrado en el directorio de
-                        preparadores del IRS, y he tenido el honor de ayudar a más de 1000
-                        clientes satisfechos a cumplir con sus obligaciones fiscales, gestionar
-                        sus trámites migratorios, registrar sus negocios y proteger su
-                        bienestar financiero con seguros adecuados.
-                    </p>
-
-                    <p>
-                        Hoy en día sigo en constante crecimiento y formación, con la firme
-                        misión de seguir apoyando a nuestra comunidad en su camino hacia el
-                        éxito en los Estados Unidos.
+                        Cuento con <strong>más de 10 años de experiencia profesional en Estados Unidos</strong>
+                        apoyando a la comunidad hispana, más de 50 certificaciones y el honor de haber ayudado
+                        a <strong>más de 1,000 clientes satisfechos</strong> a cumplir con sus obligaciones
+                        fiscales, gestionar trámites, registrar sus negocios y proteger su bienestar financiero.
                     </p>
 
                     <div class="ceo-signature">
 
-                        <strong>Maria Loukidis A.</strong>
+                        <strong>María Loukidis A.</strong>
 
                         <small>
-                            LCDA. EN ADMINISTRACIÓN | CEO DE ML CONSULTING SERVICES |
-                            PREPARADOR DE IMPUESTOS | AGENTE DE SEGUROS |
+                            LCDA. EN ADMINISTRACIÓN | CEO Y FUNDADORA DE ML CONSULTING SERVICES |
+                            PREPARADORA DE IMPUESTOS | AGENTE DE SEGUROS | BIENES RAÍCES |
                             NOTARIO PÚBLICO DEL CONDADO DE GWINNETT
                         </small>
 
@@ -544,6 +609,7 @@
 
             <div class="slider" id="slider">
 
+                <div class="slider-viewport">
                 <div class="slides-track">
 
                     <div class="slide">
@@ -675,6 +741,7 @@
                     </div>
 
                 </div>
+                </div>
 
                 <button class="slider-btn prev" aria-label="Testimonio anterior">
                     <i class="fa-solid fa-chevron-left"></i>
@@ -693,6 +760,106 @@
     </section>
 
     <!-- ========================= -->
+    <!-- PREGUNTAS FRECUENTES -->
+    <!-- ========================= -->
+
+    <section class="faq" id="faq">
+
+        <div class="container">
+
+            <div class="section-head">
+
+                <span class="section-tag">Preguntas Frecuentes</span>
+
+                <h2>Resolvemos tus dudas principales</h2>
+
+                <p>
+                    Información clara sobre nuestros servicios, citas y atención en español.
+                </p>
+
+            </div>
+
+            <div class="faq-list">
+
+                <div class="faq-item">
+                    <button type="button" class="faq-question" aria-expanded="false">
+                        <span>¿La atención es completamente en español?</span>
+                        <i class="fa-solid fa-chevron-down"></i>
+                    </button>
+                    <div class="faq-answer" hidden>
+                        <p>
+                            Sí. Desde nuestros inicios ofrecemos atención personalizada y servicios
+                            integrales en tu propio idioma para que entiendas cada paso con total
+                            claridad y confianza.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="faq-item">
+                    <button type="button" class="faq-question" aria-expanded="false">
+                        <span>¿Pueden ayudarme si recibí una carta o notificación del IRS?</span>
+                        <i class="fa-solid fa-chevron-down"></i>
+                    </button>
+                    <div class="faq-answer" hidden>
+                        <p>
+                            Sí. Brindamos asistencia con cartas y notificaciones del IRS, auditorías,
+                            planes de pago y alternativas de alivio de deuda tributaria, además de
+                            solicitudes de ITIN e impuestos personales y corporativos.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="faq-item">
+                    <button type="button" class="faq-question" aria-expanded="false">
+                        <span>¿La preparación de documentos migratorios incluye asesoría o representación legal?</span>
+                        <i class="fa-solid fa-chevron-down"></i>
+                    </button>
+                    <div class="faq-answer" hidden>
+                        <p>
+                            No. Nuestros servicios de preparación de documentos migratorios (asilo,
+                            permisos de trabajo, TPS, cartas, peticiones familiares y ajuste de
+                            estatus) son estrictamente de carácter administrativo y no constituyen
+                            asesoría ni representación legal.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="faq-item">
+                    <button type="button" class="faq-question" aria-expanded="false">
+                        <span>¿Cómo puedo agendar una cita o solicitar información?</span>
+                        <i class="fa-solid fa-chevron-down"></i>
+                    </button>
+                    <div class="faq-answer" hidden>
+                        <p>
+                            Puedes agendar tu cita directamente por WhatsApp o llamando al
+                            <strong>(678) 791-9957</strong>. También puedes visitarnos en nuestra sede
+                            actual en 3993 Lawrenceville Hwy, Suite 130, Lilburn, GA 30044.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="faq-item">
+                    <button type="button" class="faq-question" aria-expanded="false">
+                        <span>¿Qué servicios ofrecen para dueños de negocio y empresas?</span>
+                        <i class="fa-solid fa-chevron-down"></i>
+                    </button>
+                    <div class="faq-answer" hidden>
+                        <p>
+                            Apoyamos con registro y creación de compañías, contabilidad, planificación
+                            y asesoría financiera, impuestos corporativos y auditorías de seguros de
+                            compensación laboral (Workers’ Compensation) y responsabilidad civil
+                            general (General Liability).
+                        </p>
+                    </div>
+                </div>
+
+            </div>
+
+        </div>
+
+    </section>
+
+    <!-- ========================= -->
     <!-- CONTACT -->
     <!-- ========================= -->
 
@@ -702,18 +869,27 @@
 
             <div class="section-head">
 
-                <span class="section-tag">Contacto</span>
+                <span class="section-tag">Agenda tu cita • Contacto y ubicación</span>
 
                 <h2>Estamos para ayudarte</h2>
 
                 <p>
-                    Agenda tu cita por WhatsApp, síguenos en Instagram o visítanos
-                    en Lilburn, Georgia.
+                    Atención en español. Llámanos, agenda tu cita por WhatsApp, síguenos en
+                    Instagram o visítanos en Lilburn, Georgia.
                 </p>
 
             </div>
 
             <div class="contact-cards">
+
+                <a href="tel:+16787919957" class="contact-card phone">
+                    <span class="contact-icon"><i class="fa-solid fa-phone"></i></span>
+                    <h3>Teléfono</h3>
+                    <p>(678) 791-9957</p>
+                    <span class="contact-action">
+                        Llamar ahora <i class="fa-solid fa-arrow-right"></i>
+                    </span>
+                </a>
 
                 <a href="https://wa.me/16787919957" target="_blank" rel="noopener"
                    class="contact-card wa">
@@ -721,7 +897,7 @@
                     <h3>WhatsApp</h3>
                     <p>+1 (678) 791-9957</p>
                     <span class="contact-action">
-                        Escribir ahora <i class="fa-solid fa-arrow-right"></i>
+                        Agenda tu cita <i class="fa-solid fa-arrow-right"></i>
                     </span>
                 </a>
 
@@ -729,19 +905,19 @@
                    rel="noopener" class="contact-card ig">
                     <span class="contact-icon"><i class="fa-brands fa-instagram"></i></span>
                     <h3>Instagram</h3>
-                    <p>@MLCONSULTINGSERVICES</p>
+                    <p>@mlconsultingservices</p>
                     <span class="contact-action">
                         Seguirnos <i class="fa-solid fa-arrow-right"></i>
                     </span>
                 </a>
 
-                <a href="https://maps.google.com/?q=3993+Lawrenceville+Hwy+Suite+130,+Lilburn,+GA+30047"
+                <a href="https://maps.google.com/?q=3993+Lawrenceville+Hwy+Suite+130,+Lilburn,+GA+30044"
                    target="_blank" rel="noopener" class="contact-card loc">
                     <span class="contact-icon"><i class="fa-solid fa-location-dot"></i></span>
                     <h3>Ubicación</h3>
-                    <p>3993 Lawrenceville Hwy Suite 130<br>Lilburn, GA 30047</p>
+                    <p>3993 Lawrenceville Hwy, Suite 130<br>Lilburn, GA 30044, EE. UU.</p>
                     <span class="contact-action">
-                        Cómo llegar <i class="fa-solid fa-arrow-right"></i>
+                        Obtener indicaciones <i class="fa-solid fa-arrow-right"></i>
                     </span>
                 </a>
 
@@ -768,12 +944,11 @@
                 <div>
                     <strong class="footer-name">ML Consulting Services, LLC</strong>
                     <p class="footer-lema">
-                        "Deja todo en nuestras manos, estamos listos para brindarte
-                        el mejor servicio y sin estrés!"
+                        "Tu confianza, nuestro compromiso." • Atención en español.
                     </p>
                     <p class="footer-address">
                         <i class="fa-solid fa-location-dot"></i>
-                        3993 Lawrenceville Hwy Suite 130, Lilburn GA 30047
+                        3993 Lawrenceville Hwy, Suite 130, Lilburn, GA 30044, Estados Unidos
                     </p>
                 </div>
 
@@ -891,18 +1066,24 @@
                     </div>
 
                     <div class="form-group">
-                        <label for="testimonialService" class="form-label">Servicio recibido *</label>
-                        <select id="testimonialService" name="service" class="form-input" required>
-                            <option value="" disabled selected>Selecciona un servicio</option>
-                            <option value="Preparación de impuestos">Preparación de impuestos</option>
-                            <option value="Formas migratorias">Formas migratorias</option>
-                            <option value="Seguros de salud">Seguros de salud</option>
-                            <option value="Registro de empresas">Registro de empresas</option>
-                            <option value="Trámites de ITIN">Trámites de ITIN</option>
-                            <option value="Notaría y traducciones">Notaría y traducciones</option>
-                            <option value="Asesoría contable y Payroll">Asesoría contable y Payroll</option>
-                            <option value="Otro servicio">Otro servicio</option>
-                        </select>
+                        <label for="serviceSelectTrigger" class="form-label">Servicio recibido *</label>
+                        <div class="custom-select" id="customServiceSelect">
+                            <input type="hidden" id="testimonialService" name="service" value="">
+                            <button type="button" class="custom-select-trigger" id="serviceSelectTrigger"
+                                    aria-haspopup="listbox" aria-expanded="false">
+                                <span class="custom-select-value placeholder">Selecciona un servicio</span>
+                                <i class="fa-solid fa-chevron-down custom-select-arrow"></i>
+                            </button>
+                            <ul class="custom-select-menu" role="listbox" aria-label="Servicio recibido" hidden>
+                                <li role="option" data-value="Servicios tributarios e IRS"><i class="fa-solid fa-file-invoice-dollar"></i><span>Servicios tributarios e IRS</span></li>
+                                <li role="option" data-value="Contabilidad y empresas"><i class="fa-solid fa-building"></i><span>Contabilidad y empresas</span></li>
+                                <li role="option" data-value="Seguros y auditorías"><i class="fa-solid fa-shield-heart"></i><span>Seguros y auditorías</span></li>
+                                <li role="option" data-value="Traducciones y notaría"><i class="fa-solid fa-scale-balanced"></i><span>Traducciones y notaría</span></li>
+                                <li role="option" data-value="Documentos migratorios"><i class="fa-solid fa-passport"></i><span>Documentos migratorios</span></li>
+                                <li role="option" data-value="Trámites de ITIN"><i class="fa-solid fa-id-card"></i><span>Trámites de ITIN</span></li>
+                                <li role="option" data-value="Otro servicio"><i class="fa-solid fa-ellipsis"></i><span>Otro servicio</span></li>
+                            </ul>
+                        </div>
                     </div>
                 </div>
 

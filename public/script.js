@@ -18,6 +18,8 @@ document.addEventListener("DOMContentLoaded", () => {
     initParallax();
     initAuth();
     checkFlash();
+    initSnowfall();
+    initFaqAccordion();
 
 });
 
@@ -89,9 +91,12 @@ function revealElements() {
         { selector: ".contact-card", delay: 120 },
         { selector: ".section-head", delay: 0 },
         { selector: ".about-grid", delay: 100 },
+        { selector: ".history-item", delay: 110 },
+        { selector: ".mvv-card", delay: 120 },
         { selector: ".ceo-grid", delay: 100 },
         { selector: ".timeline-item", delay: 120 },
-        { selector: ".slider", delay: 150 }
+        { selector: ".slider", delay: 150 },
+        { selector: ".faq-item", delay: 90 }
 
     ];
 
@@ -300,7 +305,11 @@ function animateCounters() {
 
             const suffix = el.dataset.suffix || "";
 
-            el.textContent = target.toLocaleString("en-US") + suffix;
+            const formatted = el.dataset.noFormat === "true"
+                ? String(target)
+                : target.toLocaleString("en-US");
+
+            el.textContent = formatted + suffix;
 
         });
 
@@ -346,7 +355,11 @@ function countUp(el) {
 
         const value = Math.round(base + (target - base) * eased);
 
-        el.textContent = value.toLocaleString("en-US") +
+        const formatted = el.dataset.noFormat === "true"
+            ? String(value)
+            : value.toLocaleString("en-US");
+
+        el.textContent = formatted +
 
             (progress === 1 ? suffix : "");
 
@@ -394,62 +407,78 @@ function initTestimonials() {
 
     const track = slider.querySelector(".slides-track");
     const dotsWrap = slider.querySelector(".slider-dots");
-    const prev = slider.querySelector(".prev");
-    const next = slider.querySelector(".next");
 
     let current = 0;
     let timer = null;
+
+    function getVisibleCount() {
+        if (window.innerWidth > 1180) return 4;
+        if (window.innerWidth > 992) return 3;
+        if (window.innerWidth > 600) return 2;
+        return 1;
+    }
 
     function setupSlider() {
         const slides = Array.from(slider.querySelectorAll(".slide"));
         const total = slides.length;
         if (!total) return;
 
+        const visible = Math.min(getVisibleCount(), total);
+        const maxIndex = Math.max(0, total - visible);
+        if (current > maxIndex) current = maxIndex;
+
         dotsWrap.innerHTML = "";
 
-        slides.forEach((_, i) => {
+        for (let i = 0; i <= maxIndex; i++) {
             const dot = document.createElement("button");
             dot.className = "dot" + (i === current ? " active" : "");
-            dot.setAttribute("aria-label", "Ir al testimonio " + (i + 1));
+            dot.setAttribute("aria-label", "Ir al grupo de testimonios " + (i + 1));
             dot.addEventListener("click", () => {
                 goTo(i);
                 restart();
             });
             dotsWrap.appendChild(dot);
-        });
+        }
 
         const dots = Array.from(dotsWrap.children);
 
         function goTo(i) {
-            current = (i + total) % total;
-            track.style.transform = "translateX(-" + (current * 100) + "%)";
-            slides.forEach((_, idx) => {
-                if (dots[idx]) {
-                    dots[idx].classList.toggle("active", idx === current);
-                }
+            const v = Math.min(getVisibleCount(), total);
+            const max = Math.max(0, total - v);
+            current = ((i % (max + 1)) + (max + 1)) % (max + 1);
+            const gap = parseFloat(getComputedStyle(track).gap) || 0;
+            const step = slides[0].getBoundingClientRect().width + gap;
+            track.style.transform = "translateX(-" + (current * step) + "px)";
+            dots.forEach((dot, idx) => {
+                dot.classList.toggle("active", idx === current);
             });
         }
 
         function restart() {
             clearInterval(timer);
+            if (maxIndex === 0) return;
             timer = setInterval(() => goTo(current + 1), 6000);
         }
 
         // Limpiar handlers previos clonando nodos de control
-        const newPrev = prev.cloneNode(true);
-        const newNext = next.cloneNode(true);
-        prev.parentNode.replaceChild(newPrev, prev);
-        next.parentNode.replaceChild(newNext, next);
+        const prevBtn = slider.querySelector(".prev");
+        const nextBtn = slider.querySelector(".next");
+        if (prevBtn && nextBtn) {
+            const newPrev = prevBtn.cloneNode(true);
+            const newNext = nextBtn.cloneNode(true);
+            prevBtn.parentNode.replaceChild(newPrev, prevBtn);
+            nextBtn.parentNode.replaceChild(newNext, nextBtn);
 
-        newPrev.addEventListener("click", () => {
-            goTo(current - 1);
-            restart();
-        });
+            newPrev.addEventListener("click", () => {
+                goTo(current - 1);
+                restart();
+            });
 
-        newNext.addEventListener("click", () => {
-            goTo(current + 1);
-            restart();
-        });
+            newNext.addEventListener("click", () => {
+                goTo(current + 1);
+                restart();
+            });
+        }
 
         slider.onmouseenter = () => clearInterval(timer);
         slider.onmouseleave = restart;
@@ -459,6 +488,7 @@ function initTestimonials() {
     }
 
     setupSlider();
+    window.addEventListener("resize", setupSlider);
 
     // Consultar testimonios aprobados del backend para sincronizar
     fetch("/api/testimonials")
@@ -583,6 +613,57 @@ function initTestimonialModalAndForm() {
         });
     }
 
+    // Selector personalizado de servicio
+    const customSelect = document.getElementById("customServiceSelect");
+    const serviceHiddenInput = document.getElementById("testimonialService");
+    const serviceTrigger = document.getElementById("serviceSelectTrigger");
+    const serviceMenu = customSelect?.querySelector(".custom-select-menu");
+    const serviceValueLabel = serviceTrigger?.querySelector(".custom-select-value");
+
+    const resetCustomSelect = () => {
+        if (!customSelect || !serviceHiddenInput || !serviceValueLabel) return;
+        serviceHiddenInput.value = "";
+        serviceValueLabel.textContent = "Selecciona un servicio";
+        serviceValueLabel.classList.add("placeholder");
+        customSelect.classList.remove("open");
+        if (serviceTrigger) serviceTrigger.setAttribute("aria-expanded", "false");
+        if (serviceMenu) {
+            serviceMenu.hidden = true;
+            serviceMenu.querySelectorAll("li").forEach(li => li.classList.remove("selected"));
+        }
+    };
+
+    if (customSelect && serviceTrigger && serviceMenu && serviceHiddenInput && serviceValueLabel) {
+        serviceTrigger.addEventListener("click", (e) => {
+            e.stopPropagation();
+            const isOpen = customSelect.classList.toggle("open");
+            serviceTrigger.setAttribute("aria-expanded", String(isOpen));
+            serviceMenu.hidden = !isOpen;
+        });
+
+        serviceMenu.querySelectorAll("li").forEach(option => {
+            option.addEventListener("click", () => {
+                const val = option.dataset.value || "";
+                serviceHiddenInput.value = val;
+                serviceValueLabel.textContent = val;
+                serviceValueLabel.classList.remove("placeholder");
+                serviceMenu.querySelectorAll("li").forEach(li => li.classList.remove("selected"));
+                option.classList.add("selected");
+                customSelect.classList.remove("open");
+                serviceTrigger.setAttribute("aria-expanded", "false");
+                serviceMenu.hidden = true;
+            });
+        });
+
+        document.addEventListener("click", (e) => {
+            if (customSelect.classList.contains("open") && !customSelect.contains(e.target)) {
+                customSelect.classList.remove("open");
+                serviceTrigger.setAttribute("aria-expanded", "false");
+                serviceMenu.hidden = true;
+            }
+        });
+    }
+
     // Contador de caracteres
     if (contentTextarea && charCount) {
         contentTextarea.addEventListener("input", () => {
@@ -633,6 +714,7 @@ function initTestimonialModalAndForm() {
                 }
 
                 form.reset();
+                resetCustomSelect();
                 if (charCount) charCount.textContent = "0 / 600";
                 if (ratingValue) ratingValue.value = "5";
                 if (ratingPicker) {
@@ -912,5 +994,207 @@ function checkFlash() {
         window.history.replaceState(null, "", clean);
 
     }
+
+}
+
+
+/* ==========================================
+   COPOS DE NIEVE NAVIDEÑOS (6 PUNTAS)
+========================================== */
+
+function initSnowfall() {
+
+    const canvas = document.getElementById("snowCanvas");
+
+    if (!canvas || reduceMotion) return;
+
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    let width = canvas.width = window.innerWidth;
+    let height = canvas.height = window.innerHeight;
+
+    window.addEventListener("resize", () => {
+        width = canvas.width = window.innerWidth;
+        height = canvas.height = window.innerHeight;
+    });
+
+    const colors = [
+        "rgba(255, 255, 255, 0.9)",
+        "rgba(255, 250, 240, 0.85)",
+        "rgba(217, 188, 127, 0.78)"
+    ];
+
+    function createSnowflakeSprite(variant, color) {
+        const size = 64;
+        const off = document.createElement("canvas");
+        off.width = size;
+        off.height = size;
+        const octx = off.getContext("2d");
+        const R = 26;
+
+        octx.translate(size / 2, size / 2);
+        octx.strokeStyle = color;
+        octx.fillStyle = color;
+        octx.lineCap = "round";
+        octx.lineJoin = "round";
+
+        for (let i = 0; i < 6; i++) {
+            octx.save();
+            octx.rotate((Math.PI / 3) * i);
+
+            octx.lineWidth = variant % 2 === 0 ? 2.2 : 3.2;
+            octx.beginPath();
+            octx.moveTo(0, 0);
+            octx.lineTo(0, -R);
+            octx.stroke();
+
+            if (variant === 0) {
+                [0.32, 0.56, 0.78].forEach((pos, idx) => {
+                    const y = -R * pos;
+                    const len = R * (0.42 - idx * 0.09);
+                    octx.lineWidth = 1.7;
+                    octx.beginPath();
+                    octx.moveTo(0, y);
+                    octx.lineTo(-len * 0.72, y - len * 0.65);
+                    octx.moveTo(0, y);
+                    octx.lineTo(len * 0.72, y - len * 0.65);
+                    octx.stroke();
+                });
+            } else if (variant === 1) {
+                [0.38, 0.68].forEach((pos, idx) => {
+                    const y = -R * pos;
+                    const len = R * (0.4 - idx * 0.1);
+                    octx.lineWidth = 3;
+                    octx.beginPath();
+                    octx.moveTo(0, y);
+                    octx.lineTo(-len * 0.75, y - len * 0.6);
+                    octx.moveTo(0, y);
+                    octx.lineTo(len * 0.75, y - len * 0.6);
+                    octx.stroke();
+                });
+                octx.beginPath();
+                octx.arc(0, -R * 0.22, 3, 0, Math.PI * 2);
+                octx.fill();
+            } else if (variant === 2) {
+                [0.3, 0.52, 0.74].forEach((pos, idx) => {
+                    const y = -R * pos;
+                    const len = R * (0.44 - idx * 0.08);
+                    octx.lineWidth = 2.4;
+                    octx.beginPath();
+                    octx.moveTo(0, y);
+                    octx.lineTo(-len * 0.68, y - len * 0.7);
+                    octx.moveTo(0, y);
+                    octx.lineTo(len * 0.68, y - len * 0.7);
+                    octx.stroke();
+                });
+            } else {
+                [0.42, 0.72].forEach((pos, idx) => {
+                    const y = -R * pos;
+                    const len = R * (0.38 - idx * 0.09);
+                    octx.lineWidth = 3.4;
+                    octx.beginPath();
+                    octx.moveTo(0, y);
+                    octx.lineTo(-len * 0.78, y - len * 0.55);
+                    octx.moveTo(0, y);
+                    octx.lineTo(len * 0.78, y - len * 0.55);
+                    octx.stroke();
+                });
+            }
+
+            octx.restore();
+        }
+
+        octx.beginPath();
+        octx.arc(0, 0, variant % 2 === 0 ? 2.5 : 3.5, 0, Math.PI * 2);
+        octx.fill();
+
+        return off;
+    }
+
+    const sprites = [];
+    for (let v = 0; v < 4; v++) {
+        for (const c of colors) {
+            sprites.push(createSnowflakeSprite(v, c));
+        }
+    }
+
+    const flakes = Array.from({ length: 40 }, () => ({
+        x: Math.random() * width,
+        y: Math.random() * height,
+        size: Math.random() * 16 + 12,
+        speedY: Math.random() * 0.85 + 0.4,
+        speedX: Math.random() * 0.45 - 0.225,
+        sway: Math.random() * Math.PI * 2,
+        angle: Math.random() * Math.PI * 2,
+        spin: (Math.random() - 0.5) * 0.015,
+        alpha: Math.random() * 0.45 + 0.45,
+        sprite: sprites[Math.floor(Math.random() * sprites.length)]
+    }));
+
+    function drawSnow() {
+        ctx.clearRect(0, 0, width, height);
+
+        for (const f of flakes) {
+            f.sway += 0.015;
+            f.y += f.speedY;
+            f.x += f.speedX + Math.sin(f.sway) * 0.35;
+            f.angle += f.spin;
+
+            if (f.y > height + 32) {
+                f.y = -32;
+                f.x = Math.random() * width;
+            }
+            if (f.x > width + 32) f.x = -32;
+            if (f.x < -32) f.x = width + 32;
+
+            ctx.save();
+            ctx.globalAlpha = f.alpha;
+            ctx.translate(f.x, f.y);
+            ctx.rotate(f.angle);
+            ctx.drawImage(f.sprite, -f.size / 2, -f.size / 2, f.size, f.size);
+            ctx.restore();
+        }
+
+        requestAnimationFrame(drawSnow);
+    }
+
+    drawSnow();
+
+}
+
+
+/* ==========================================
+   PREGUNTAS FRECUENTES (ACORDEÓN)
+========================================== */
+
+function initFaqAccordion() {
+
+    const items = document.querySelectorAll(".faq-item");
+    if (!items.length) return;
+
+    items.forEach(item => {
+        const btn = item.querySelector(".faq-question");
+        const answer = item.querySelector(".faq-answer");
+        if (!btn || !answer) return;
+
+        btn.addEventListener("click", () => {
+            const isOpen = item.classList.contains("open");
+
+            items.forEach(other => {
+                other.classList.remove("open");
+                const otherBtn = other.querySelector(".faq-question");
+                const otherAns = other.querySelector(".faq-answer");
+                if (otherBtn) otherBtn.setAttribute("aria-expanded", "false");
+                if (otherAns) otherAns.hidden = true;
+            });
+
+            if (!isOpen) {
+                item.classList.add("open");
+                btn.setAttribute("aria-expanded", "true");
+                answer.hidden = false;
+            }
+        });
+    });
 
 }
