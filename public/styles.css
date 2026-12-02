@@ -2608,6 +2608,10 @@ footer::before{
 .pay-amex:hover svg{ fill:#2E77BC; }
 .pay-discover:hover svg{ fill:#FF6000; }
 .pay-jcb:hover svg{ fill:#0B4EA2; }
+.pay-card:hover svg{ fill:#7A1C33; }
+.pay-cash:hover svg{ fill:#16A34A; }
+.pay-zelle:hover svg{ fill:#6D1ED4; }
+.pay-afterpay:hover svg{ fill:#00A87E; }
 
 .footer-social{
     display:flex;
