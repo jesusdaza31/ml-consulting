@@ -257,7 +257,7 @@
 
             <div class="cards">
 
-                <div class="card">
+                <div class="card" data-service="Servicios tributarios y asistencia ante el IRS" role="button" tabindex="0" aria-label="Consultar sobre Servicios tributarios y asistencia ante el IRS por WhatsApp">
                     <span class="card-icon"><i class="fa-solid fa-file-invoice-dollar"></i></span>
                     <h3>Servicios tributarios y asistencia ante el IRS</h3>
                     <ul class="service-list">
@@ -265,36 +265,48 @@
                         <li><i class="fa-solid fa-check"></i> Asistencia con cartas y notificaciones del IRS, auditorías, planes de pago y alternativas de alivio de deuda tributaria.</li>
                         <li><i class="fa-solid fa-check"></i> Asistencia en la solicitud del ITIN.</li>
                     </ul>
+                    <span class="card-cta">
+                        <i class="fa-brands fa-whatsapp"></i> Consultar este servicio <i class="fa-solid fa-arrow-right card-cta-arrow"></i>
+                    </span>
                 </div>
 
-                <div class="card">
+                <div class="card" data-service="Contabilidad y servicios empresariales" role="button" tabindex="0" aria-label="Consultar sobre Contabilidad y servicios empresariales por WhatsApp">
                     <span class="card-icon"><i class="fa-solid fa-building"></i></span>
                     <h3>Contabilidad y servicios empresariales</h3>
                     <ul class="service-list">
                         <li><i class="fa-solid fa-check"></i> Contabilidad, planificación y asesoría financiera para personas y empresas.</li>
                         <li><i class="fa-solid fa-check"></i> Registro y creación de compañías.</li>
                     </ul>
+                    <span class="card-cta">
+                        <i class="fa-brands fa-whatsapp"></i> Consultar este servicio <i class="fa-solid fa-arrow-right card-cta-arrow"></i>
+                    </span>
                 </div>
 
-                <div class="card">
+                <div class="card" data-service="Seguros y auditorías de seguros" role="button" tabindex="0" aria-label="Consultar sobre Seguros y auditorías de seguros por WhatsApp">
                     <span class="card-icon"><i class="fa-solid fa-shield-heart"></i></span>
                     <h3>Seguros y auditorías de seguros</h3>
                     <ul class="service-list">
                         <li><i class="fa-solid fa-check"></i> Seguros de salud y seguros de vida.</li>
                         <li><i class="fa-solid fa-check"></i> Auditorías de seguros de compensación laboral (Workers’ Compensation) y responsabilidad civil general (General Liability).</li>
                     </ul>
+                    <span class="card-cta">
+                        <i class="fa-brands fa-whatsapp"></i> Consultar este servicio <i class="fa-solid fa-arrow-right card-cta-arrow"></i>
+                    </span>
                 </div>
 
-                <div class="card">
+                <div class="card" data-service="Traducciones y servicios notariales" role="button" tabindex="0" aria-label="Consultar sobre Traducciones y servicios notariales por WhatsApp">
                     <span class="card-icon"><i class="fa-solid fa-scale-balanced"></i></span>
                     <h3>Traducciones y servicios notariales</h3>
                     <ul class="service-list">
                         <li><i class="fa-solid fa-check"></i> Traducción de documentos del inglés al español y del español al inglés.</li>
                         <li><i class="fa-solid fa-check"></i> Servicios de notaría y gestión de apostillado de documentos.</li>
                     </ul>
+                    <span class="card-cta">
+                        <i class="fa-brands fa-whatsapp"></i> Consultar este servicio <i class="fa-solid fa-arrow-right card-cta-arrow"></i>
+                    </span>
                 </div>
 
-                <div class="card">
+                <div class="card" data-service="Preparación de documentos migratorios" role="button" tabindex="0" aria-label="Consultar sobre Preparación de documentos migratorios por WhatsApp">
                     <span class="card-icon"><i class="fa-solid fa-passport"></i></span>
                     <h3>Preparación de documentos migratorios</h3>
                     <ul class="service-list">
@@ -303,6 +315,9 @@
                     <p class="service-disclaimer">
                         Los servicios de preparación de documentos migratorios son de carácter administrativo y no constituyen asesoría ni representación legal.
                     </p>
+                    <span class="card-cta">
+                        <i class="fa-brands fa-whatsapp"></i> Consultar este servicio <i class="fa-solid fa-arrow-right card-cta-arrow"></i>
+                    </span>
                 </div>
 
             </div>
@@ -1115,11 +1130,75 @@
         </div>
     </div>
 
+    <!-- Modal de consulta de servicio por WhatsApp -->
+    <div class="site-modal" id="serviceInquiryModal" aria-hidden="true" role="dialog" aria-labelledby="serviceInquiryModalTitle">
+        <div class="site-modal-overlay" id="serviceModalOverlay"></div>
+        <div class="site-modal-card">
+            <button type="button" class="site-modal-close" id="closeServiceModalBtn" aria-label="Cerrar ventana">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+
+            <div class="site-modal-header">
+                <span class="site-modal-tag"><i class="fa-brands fa-whatsapp"></i> Consulta directa</span>
+                <h3 id="serviceInquiryModalTitle">Consultar sobre este servicio</h3>
+                <p>Completa tus datos y te redirigiremos a WhatsApp con tu mensaje listo para enviar.</p>
+            </div>
+
+            <form id="serviceInquiryForm" class="testimonial-form">
+                <div class="form-group">
+                    <label for="inquiryServiceTrigger" class="form-label">Servicio de interés *</label>
+                    <div class="custom-select" id="inquiryCustomServiceSelect">
+                        <input type="hidden" id="inquiryService" name="service" value="">
+                        <button type="button" class="custom-select-trigger" id="inquiryServiceTrigger"
+                                aria-haspopup="listbox" aria-expanded="false">
+                            <span class="custom-select-value placeholder">Selecciona un servicio</span>
+                            <i class="fa-solid fa-chevron-down custom-select-arrow"></i>
+                        </button>
+                        <ul class="custom-select-menu" role="listbox" aria-label="Servicio de interés" hidden>
+                            <li role="option" data-value="Servicios tributarios y asistencia ante el IRS"><i class="fa-solid fa-file-invoice-dollar"></i><span>Servicios tributarios y asistencia ante el IRS</span></li>
+                            <li role="option" data-value="Contabilidad y servicios empresariales"><i class="fa-solid fa-building"></i><span>Contabilidad y servicios empresariales</span></li>
+                            <li role="option" data-value="Seguros y auditorías de seguros"><i class="fa-solid fa-shield-heart"></i><span>Seguros y auditorías de seguros</span></li>
+                            <li role="option" data-value="Traducciones y servicios notariales"><i class="fa-solid fa-scale-balanced"></i><span>Traducciones y servicios notariales</span></li>
+                            <li role="option" data-value="Preparación de documentos migratorios"><i class="fa-solid fa-passport"></i><span>Preparación de documentos migratorios</span></li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="inquiryName" class="form-label">Tu nombre</label>
+                    <input type="text" id="inquiryName" name="name" class="form-input" placeholder="Ej. Carlos Pérez" maxlength="80">
+                </div>
+
+                <div class="form-group">
+                    <label for="inquiryMessage" class="form-label">Mensaje o pregunta adicional</label>
+                    <textarea id="inquiryMessage" name="message" class="form-textarea" rows="3" placeholder="Ej. Quisiera saber qué documentos necesito, costos o disponibilidad para agendar una cita..." maxlength="500"></textarea>
+                </div>
+
+                <div class="site-modal-actions">
+                    <button type="button" class="btn btn-secondary" id="cancelServiceModalBtn">Cancelar</button>
+                    <button type="submit" class="btn btn-primary btn-whatsapp" id="submitServiceInquiryBtn">
+                        <i class="fa-brands fa-whatsapp"></i> Continuar a WhatsApp
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <!-- WhatsApp flotante -->
     <a href="https://wa.me/16787919957" target="_blank" rel="noopener"
        class="whatsapp-float" aria-label="Chatear por WhatsApp">
         <i class="fa-brands fa-whatsapp"></i>
     </a>
+
+    <!-- Audio navideño flotante -->
+    <button type="button"
+            id="holidayAudioToggle"
+            class="holiday-audio-btn"
+            aria-label="Reproducir música navideña"
+            aria-pressed="false"
+            title="Música navideña">
+        <i class="fa-solid fa-music" aria-hidden="true"></i>
+    </button>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="auth.js"></script>

@@ -20,6 +20,8 @@ document.addEventListener("DOMContentLoaded", () => {
     checkFlash();
     initSnowfall();
     initFaqAccordion();
+    initServiceInquiryModal();
+    initHolidayAudio();
 
 });
 
@@ -526,6 +528,65 @@ function initTestimonials() {
     initTestimonialModalAndForm();
 }
 
+function createCustomSelectController(container, placeholderText = "Selecciona un servicio") {
+    if (!container) return null;
+    const hiddenInput = container.querySelector('input[type="hidden"]');
+    const trigger = container.querySelector(".custom-select-trigger");
+    const menu = container.querySelector(".custom-select-menu");
+    const valueLabel = trigger?.querySelector(".custom-select-value");
+
+    if (!hiddenInput || !trigger || !menu || !valueLabel) return null;
+
+    function close() {
+        container.classList.remove("open");
+        trigger.setAttribute("aria-expanded", "false");
+        menu.hidden = true;
+    }
+
+    function setValue(val) {
+        if (!val) {
+            reset();
+            return;
+        }
+        hiddenInput.value = val;
+        valueLabel.textContent = val;
+        valueLabel.classList.remove("placeholder");
+        menu.querySelectorAll("li").forEach(li => {
+            li.classList.toggle("selected", li.dataset.value === val);
+        });
+        close();
+    }
+
+    function reset() {
+        hiddenInput.value = "";
+        valueLabel.textContent = placeholderText;
+        valueLabel.classList.add("placeholder");
+        menu.querySelectorAll("li").forEach(li => li.classList.remove("selected"));
+        close();
+    }
+
+    trigger.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const isOpen = container.classList.toggle("open");
+        trigger.setAttribute("aria-expanded", String(isOpen));
+        menu.hidden = !isOpen;
+    });
+
+    menu.querySelectorAll("li").forEach(option => {
+        option.addEventListener("click", () => {
+            setValue(option.dataset.value || "");
+        });
+    });
+
+    document.addEventListener("click", (e) => {
+        if (container.classList.contains("open") && !container.contains(e.target)) {
+            close();
+        }
+    });
+
+    return { setValue, reset, close, getValue: () => hiddenInput.value };
+}
+
 function initTestimonialModalAndForm() {
     const modal = document.getElementById("testimonialModal");
     const openBtn = document.getElementById("openTestimonialModalBtn");
@@ -615,54 +676,8 @@ function initTestimonialModalAndForm() {
 
     // Selector personalizado de servicio
     const customSelect = document.getElementById("customServiceSelect");
-    const serviceHiddenInput = document.getElementById("testimonialService");
-    const serviceTrigger = document.getElementById("serviceSelectTrigger");
-    const serviceMenu = customSelect?.querySelector(".custom-select-menu");
-    const serviceValueLabel = serviceTrigger?.querySelector(".custom-select-value");
-
-    const resetCustomSelect = () => {
-        if (!customSelect || !serviceHiddenInput || !serviceValueLabel) return;
-        serviceHiddenInput.value = "";
-        serviceValueLabel.textContent = "Selecciona un servicio";
-        serviceValueLabel.classList.add("placeholder");
-        customSelect.classList.remove("open");
-        if (serviceTrigger) serviceTrigger.setAttribute("aria-expanded", "false");
-        if (serviceMenu) {
-            serviceMenu.hidden = true;
-            serviceMenu.querySelectorAll("li").forEach(li => li.classList.remove("selected"));
-        }
-    };
-
-    if (customSelect && serviceTrigger && serviceMenu && serviceHiddenInput && serviceValueLabel) {
-        serviceTrigger.addEventListener("click", (e) => {
-            e.stopPropagation();
-            const isOpen = customSelect.classList.toggle("open");
-            serviceTrigger.setAttribute("aria-expanded", String(isOpen));
-            serviceMenu.hidden = !isOpen;
-        });
-
-        serviceMenu.querySelectorAll("li").forEach(option => {
-            option.addEventListener("click", () => {
-                const val = option.dataset.value || "";
-                serviceHiddenInput.value = val;
-                serviceValueLabel.textContent = val;
-                serviceValueLabel.classList.remove("placeholder");
-                serviceMenu.querySelectorAll("li").forEach(li => li.classList.remove("selected"));
-                option.classList.add("selected");
-                customSelect.classList.remove("open");
-                serviceTrigger.setAttribute("aria-expanded", "false");
-                serviceMenu.hidden = true;
-            });
-        });
-
-        document.addEventListener("click", (e) => {
-            if (customSelect.classList.contains("open") && !customSelect.contains(e.target)) {
-                customSelect.classList.remove("open");
-                serviceTrigger.setAttribute("aria-expanded", "false");
-                serviceMenu.hidden = true;
-            }
-        });
-    }
+    const testimonialSelectCtrl = createCustomSelectController(customSelect, "Selecciona un servicio");
+    const resetCustomSelect = () => testimonialSelectCtrl?.reset();
 
     // Contador de caracteres
     if (contentTextarea && charCount) {
@@ -1006,23 +1021,31 @@ function initSnowfall() {
 
     const canvas = document.getElementById("snowCanvas");
 
-    if (!canvas || reduceMotion) return;
+    if (!canvas) return;
 
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
-    let width = canvas.width = window.innerWidth;
-    let height = canvas.height = window.innerHeight;
+    let width = window.innerWidth;
+    let height = window.innerHeight;
+    let dpr = Math.min(window.devicePixelRatio || 1, 2);
 
-    window.addEventListener("resize", () => {
-        width = canvas.width = window.innerWidth;
-        height = canvas.height = window.innerHeight;
-    });
+    function resizeCanvas() {
+        width = window.innerWidth;
+        height = window.innerHeight;
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.floor(width * dpr);
+        canvas.height = Math.floor(height * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    resizeCanvas();
+    window.addEventListener("resize", resizeCanvas);
 
     const colors = [
-        "rgba(255, 255, 255, 0.9)",
-        "rgba(255, 250, 240, 0.85)",
-        "rgba(217, 188, 127, 0.78)"
+        "rgba(217, 188, 127, 0.92)",
+        "rgba(168, 129, 60, 0.72)",
+        "rgba(255, 250, 240, 0.90)"
     ];
 
     function createSnowflakeSprite(variant, color) {
@@ -1119,16 +1142,19 @@ function initSnowfall() {
         }
     }
 
-    const flakes = Array.from({ length: 40 }, () => ({
+    const flakeCount = reduceMotion ? 16 : (width < 768 ? 26 : 40);
+    const speedMultiplier = reduceMotion ? 0.45 : 1;
+
+    const flakes = Array.from({ length: flakeCount }, () => ({
         x: Math.random() * width,
         y: Math.random() * height,
         size: Math.random() * 16 + 12,
-        speedY: Math.random() * 0.85 + 0.4,
-        speedX: Math.random() * 0.45 - 0.225,
+        speedY: (Math.random() * 0.85 + 0.4) * speedMultiplier,
+        speedX: (Math.random() * 0.45 - 0.225) * speedMultiplier,
         sway: Math.random() * Math.PI * 2,
         angle: Math.random() * Math.PI * 2,
-        spin: (Math.random() - 0.5) * 0.015,
-        alpha: Math.random() * 0.45 + 0.45,
+        spin: (Math.random() - 0.5) * 0.015 * speedMultiplier,
+        alpha: Math.random() * 0.4 + 0.52,
         sprite: sprites[Math.floor(Math.random() * sprites.length)]
     }));
 
@@ -1197,4 +1223,294 @@ function initFaqAccordion() {
         });
     });
 
+}
+
+
+/* ==========================================
+   CONSULTA DE SERVICIOS POR WHATSAPP
+========================================== */
+
+function initServiceInquiryModal() {
+    const modal = document.getElementById("serviceInquiryModal");
+    const serviceCards = document.querySelectorAll(".services .card[data-service]");
+    const customSelectEl = document.getElementById("inquiryCustomServiceSelect");
+    const serviceSelectCtrl = createCustomSelectController(customSelectEl, "Selecciona un servicio");
+    const nameInput = document.getElementById("inquiryName");
+    const messageInput = document.getElementById("inquiryMessage");
+    const form = document.getElementById("serviceInquiryForm");
+    const closeBtn = document.getElementById("closeServiceModalBtn");
+    const cancelBtn = document.getElementById("cancelServiceModalBtn");
+    const overlay = document.getElementById("serviceModalOverlay");
+
+    if (!modal || !serviceCards.length || !form) return;
+
+    const WHATSAPP_NUMBER = "16787919957";
+
+    function openModal(selectedService) {
+        if (serviceSelectCtrl && selectedService) {
+            serviceSelectCtrl.setValue(selectedService);
+        }
+        modal.classList.add("active");
+        modal.setAttribute("aria-hidden", "false");
+        document.body.style.overflow = "hidden";
+        if (nameInput) {
+            setTimeout(() => nameInput.focus(), 120);
+        }
+    }
+
+    function closeModal() {
+        serviceSelectCtrl?.close();
+        modal.classList.remove("active");
+        modal.setAttribute("aria-hidden", "true");
+        document.body.style.overflow = "";
+    }
+
+    serviceCards.forEach(card => {
+        const serviceName = card.dataset.service;
+        card.addEventListener("click", () => openModal(serviceName));
+        card.addEventListener("keydown", (e) => {
+            if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                openModal(serviceName);
+            }
+        });
+    });
+
+    if (closeBtn) closeBtn.addEventListener("click", closeModal);
+    if (cancelBtn) cancelBtn.addEventListener("click", closeModal);
+    if (overlay) overlay.addEventListener("click", closeModal);
+
+    document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && modal.classList.contains("active")) {
+            closeModal();
+        }
+    });
+
+    form.addEventListener("submit", (e) => {
+        e.preventDefault();
+
+        const service = serviceSelectCtrl?.getValue() || "Servicios de ML Consulting";
+        const name = nameInput?.value.trim() || "";
+        const extraMessage = messageInput?.value.trim() || "";
+
+        const greeting = name
+            ? `Hola, mi nombre es ${name}.`
+            : "Hola,";
+
+        const lines = [
+            `${greeting} Quisiera consultar sobre el servicio: *${service}*.`,
+            "",
+            extraMessage
+                ? `Consulta adicional: ${extraMessage}`
+                : "Me gustaría recibir más información y conocer disponibilidad para una cita."
+        ];
+
+        const whatsappUrl = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(lines.join("\n"))}`;
+        window.open(whatsappUrl, "_blank", "noopener,noreferrer");
+
+        if (messageInput) messageInput.value = "";
+        closeModal();
+    });
+}
+
+
+/* ==========================================
+   MÚSICA NAVIDEÑA EN BUCLE (DOMINIO PÚBLICO)
+========================================== */
+
+function initHolidayAudio() {
+    const toggleBtn = document.getElementById("holidayAudioToggle");
+    if (!toggleBtn) return;
+
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) {
+        toggleBtn.hidden = true;
+        return;
+    }
+
+    const icon = toggleBtn.querySelector("i");
+
+    // "We Wish You a Merry Christmas" (Villancico tradicional s. XVI — Dominio público)
+    // Arreglo polifónico cálido: [nota melodía Hz, duración ms, acorde opcional Hz[]]
+    const N = {
+        C3: 130.81, D3: 146.83, E3: 164.81, F3: 174.61, G3: 196.00, A3: 220.00, B3: 246.94,
+        C4: 261.63, D4: 293.66, E4: 329.63, F4: 349.23, Fs4: 369.99, G4: 392.00, A4: 440.00, B4: 493.88,
+        C5: 523.25, D5: 587.33, E5: 659.25, F5: 698.46, G5: 783.99
+    };
+
+    const CHORD = {
+        C:  [N.C3, N.E4, N.G4],
+        F:  [N.F3, N.A3, N.C4],
+        D7: [N.D3, N.Fs4, N.A4],
+        G:  [N.G3, N.B3, N.D4],
+        E7: [N.E3, N.G3, N.B3],
+        Am: [N.A3, N.C4, N.E4]
+    };
+
+    const B = 430; // negra (~140 BPM vals alegre)
+    const H = B * 2;
+    const E = B / 2;
+
+    const score = [
+        [N.G4, B, null],
+        [N.C5, B, CHORD.C], [N.C5, E, null], [N.D5, E, null], [N.C5, E, null], [N.B4, E, null],
+        [N.A4, B, CHORD.F], [N.A4, B, null], [N.A4, B, null],
+        [N.D5, B, CHORD.D7], [N.D5, E, null], [N.E5, E, null], [N.D5, E, null], [N.C5, E, null],
+        [N.B4, B, CHORD.G], [N.G4, B, null], [N.G4, B, null],
+        [N.E5, B, CHORD.E7], [N.E5, E, null], [N.F5, E, null], [N.E5, E, null], [N.D5, E, null],
+        [N.C5, B, CHORD.Am], [N.A4, B, null], [N.G4, E, null], [N.G4, E, null],
+        [N.A4, B, CHORD.F], [N.D5, B, CHORD.G], [N.B4, B, null],
+        [N.C5, H, CHORD.C],
+
+        // Segunda frase ("Good tidings we bring...")
+        [N.G4, B, null],
+        [N.C5, B, CHORD.C], [N.C5, B, null], [N.C5, B, null],
+        [N.B4, H, CHORD.G], [N.B4, B, null],
+        [N.C5, B, CHORD.Am], [N.B4, B, null], [N.A4, B, null],
+        [N.G4, H, CHORD.G], [N.D5, B, null],
+        [N.E5, B, CHORD.C], [N.D5, E, null], [N.D5, E, null], [N.C5, E, null], [N.C5, E, null],
+        [N.G5, B, CHORD.G], [N.G4, B, null], [N.G4, E, null], [N.G4, E, null],
+        [N.A4, B, CHORD.F], [N.D5, B, CHORD.G], [N.B4, B, null],
+        [N.C5, H + B, CHORD.C]
+    ];
+
+    let ctx = null;
+    let dryGain = null;
+    let wetGain = null;
+    let isPlaying = false;
+    let stepIndex = 0;
+    let timerId = null;
+
+    function createWarmReverb(audioCtx) {
+        const length = Math.floor(audioCtx.sampleRate * 1.6);
+        const impulse = audioCtx.createBuffer(2, length, audioCtx.sampleRate);
+        for (let ch = 0; ch < 2; ch++) {
+            const data = impulse.getChannelData(ch);
+            for (let i = 0; i < length; i++) {
+                const decay = Math.pow(1 - i / length, 2.6);
+                data[i] = (Math.random() * 2 - 1) * decay;
+            }
+        }
+        const convolver = audioCtx.createConvolver();
+        convolver.buffer = impulse;
+        return convolver;
+    }
+
+    function playPianoVoice(freq, durationMs, level, isHarmony = false) {
+        if (!ctx || !dryGain || !wetGain || !isPlaying) return;
+        const now = ctx.currentTime;
+        const durSec = Math.max(durationMs / 1000, 0.28);
+
+        const voiceGain = ctx.createGain();
+        voiceGain.gain.setValueAtTime(0.0001, now);
+        voiceGain.gain.linearRampToValueAtTime(level, now + (isHarmony ? 0.035 : 0.014));
+        voiceGain.gain.exponentialRampToValueAtTime(level * 0.38, now + durSec * 0.45);
+        voiceGain.gain.exponentialRampToValueAtTime(0.0001, now + durSec * 1.45);
+
+        const oscMain = ctx.createOscillator();
+        oscMain.type = isHarmony ? "sine" : "triangle";
+        oscMain.frequency.setValueAtTime(freq, now);
+
+        const oscWarm = ctx.createOscillator();
+        oscWarm.type = "sine";
+        oscWarm.frequency.setValueAtTime(freq * (isHarmony ? 1 : 1.0025), now);
+
+        const warmMix = ctx.createGain();
+        warmMix.gain.value = isHarmony ? 0.5 : 0.65;
+
+        oscMain.connect(voiceGain);
+        oscWarm.connect(warmMix);
+        warmMix.connect(voiceGain);
+
+        voiceGain.connect(dryGain);
+        voiceGain.connect(wetGain);
+
+        oscMain.start(now);
+        oscWarm.start(now);
+        oscMain.stop(now + durSec * 1.5);
+        oscWarm.stop(now + durSec * 1.5);
+    }
+
+    function scheduleNext() {
+        if (!isPlaying) return;
+        const [melodyFreq, duration, chordNotes] = score[stepIndex];
+        playPianoVoice(melodyFreq, duration, 0.24, false);
+        if (chordNotes) {
+            chordNotes.forEach(cFreq => playPianoVoice(cFreq, duration * 2.1, 0.085, true));
+        }
+        stepIndex = (stepIndex + 1) % score.length;
+        timerId = window.setTimeout(scheduleNext, duration);
+    }
+
+    function updateButtonState(playing) {
+        toggleBtn.classList.toggle("is-playing", playing);
+        toggleBtn.setAttribute("aria-pressed", String(playing));
+        toggleBtn.setAttribute(
+            "aria-label",
+            playing ? "Pausar música navideña" : "Reproducir música navideña"
+        );
+        toggleBtn.title = playing ? "Pausar música navideña" : "Reproducir música navideña";
+        if (icon) {
+            icon.className = playing ? "fa-solid fa-pause" : "fa-solid fa-music";
+        }
+    }
+
+    async function startAudio() {
+        if (!ctx) {
+            ctx = new AudioCtx();
+
+            const filter = ctx.createBiquadFilter();
+            filter.type = "lowpass";
+            filter.frequency.value = 2400;
+            filter.Q.value = 0.7;
+
+            const compressor = ctx.createDynamicsCompressor();
+            compressor.threshold.value = -18;
+            compressor.ratio.value = 3;
+
+            const master = ctx.createGain();
+            master.gain.value = 0.32;
+
+            dryGain = ctx.createGain();
+            dryGain.gain.value = 0.72;
+
+            wetGain = ctx.createGain();
+            wetGain.gain.value = 0.34;
+
+            const reverb = createWarmReverb(ctx);
+
+            dryGain.connect(filter);
+            wetGain.connect(reverb);
+            reverb.connect(filter);
+            filter.connect(compressor);
+            compressor.connect(master);
+            master.connect(ctx.destination);
+        }
+        if (ctx.state === "suspended") {
+            await ctx.resume();
+        }
+        isPlaying = true;
+        updateButtonState(true);
+        scheduleNext();
+    }
+
+    async function pauseAudio() {
+        isPlaying = false;
+        if (timerId !== null) {
+            clearTimeout(timerId);
+            timerId = null;
+        }
+        if (ctx && ctx.state === "running") {
+            await ctx.suspend();
+        }
+        updateButtonState(false);
+    }
+
+    toggleBtn.addEventListener("click", () => {
+        if (isPlaying) {
+            pauseAudio();
+        } else {
+            startAudio();
+        }
+    });
 }

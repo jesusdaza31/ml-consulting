@@ -1231,6 +1231,64 @@ section[id]{
     z-index:1;
 }
 
+.services .card[data-service]{
+    cursor:pointer;
+}
+
+.services .card[data-service]:focus-visible{
+    outline:2px solid var(--gold);
+    outline-offset:4px;
+}
+
+.card-cta{
+    margin-top:auto;
+    padding-top:18px;
+    border-top:1px solid rgba(200,167,107,.22);
+    display:flex;
+    align-items:center;
+    gap:8px;
+    font-size:.88rem;
+    font-weight:700;
+    color:var(--primary);
+    position:relative;
+    z-index:1;
+    transition:color .25s ease;
+}
+
+.card-cta .fa-whatsapp{
+    color:var(--gold-deep);
+    font-size:1.05rem;
+    transition:color .25s ease;
+}
+
+.card-cta-arrow{
+    margin-left:auto;
+    font-size:.82rem;
+    color:var(--gold-deep);
+    transition:transform .25s ease;
+}
+
+.services .card[data-service]:hover .card-cta{
+    color:var(--gold-deep);
+}
+
+.services .card[data-service]:hover .card-cta-arrow{
+    transform:translateX(4px);
+}
+
+.btn-whatsapp{
+    background:var(--gold-gradient);
+    color:var(--primary-deep);
+    border:1px solid rgba(168,129,60,.35);
+    box-shadow:var(--shadow-gold);
+}
+
+.btn-whatsapp:hover{
+    filter:brightness(1.04);
+    transform:translateY(-2px);
+    box-shadow:0 16px 34px rgba(168,129,60,.35);
+}
+
 
 /* ========= ABOUT ========= */
 
@@ -2228,16 +2286,48 @@ section[id]{
 }
 
 @media(max-width:680px){
+    .site-modal{
+        padding:14px;
+    }
     .site-modal-card{
-        padding:28px 20px 24px;
+        padding:26px 18px 22px;
         border-radius:20px;
+        max-height:92dvh;
+    }
+    .site-modal-close{
+        top:14px;
+        right:14px;
+        width:34px;
+        height:34px;
+        font-size:1rem;
     }
     .form-row{
         grid-template-columns:1fr;
         gap:12px;
     }
+    .site-modal-header{
+        margin-bottom:20px;
+    }
     .site-modal-header h3{
-        font-size:1.6rem;
+        font-size:1.55rem;
+    }
+    .custom-select-trigger{
+        font-size:.88rem;
+        padding:11px 14px;
+    }
+    .custom-select-menu li{
+        font-size:.88rem;
+        padding:10px 14px;
+    }
+    .site-modal-actions{
+        flex-direction:column-reverse;
+        gap:10px;
+    }
+    .site-modal-actions .btn{
+        width:100%;
+        justify-content:center;
+        white-space:nowrap;
+        padding:13px 20px;
     }
     .textarea-footer{
         flex-direction:column;
@@ -2662,6 +2752,55 @@ footer::before{
 }
 
 
+/* ========= HOLIDAY AUDIO TOGGLE ========= */
+
+.holiday-audio-btn{
+    position:fixed;
+    right:28px;
+    bottom:92px;
+    z-index:900;
+    width:52px;
+    height:52px;
+    display:grid;
+    place-items:center;
+    padding:0;
+    border-radius:50%;
+    background:var(--wine-gradient);
+    color:#FFF7E6;
+    border:1px solid rgba(200,167,107,.55);
+    box-shadow:0 10px 26px rgba(63,18,32,.28);
+    font-size:1.1rem;
+    transition:var(--transition);
+}
+
+.holiday-audio-btn i{
+    color:var(--gold-light);
+    font-size:.95rem;
+}
+
+.holiday-audio-btn:hover{
+    transform:translateY(-3px);
+    box-shadow:0 14px 32px rgba(63,18,32,.36);
+}
+
+.holiday-audio-btn.is-playing{
+    background:var(--gold-gradient);
+    color:var(--primary-deep);
+    border-color:rgba(168,129,60,.45);
+    box-shadow:var(--shadow-gold);
+}
+
+.holiday-audio-btn.is-playing i{
+    color:var(--primary-deep);
+    animation:holidayPulse 1.6s ease-in-out infinite;
+}
+
+@keyframes holidayPulse{
+    0%,100%{transform:scale(1);}
+    50%{transform:scale(1.16);}
+}
+
+
 /* ========= TOAST ========= */
 
 .site-toast{
@@ -2755,10 +2894,6 @@ footer::before{
     }
 
     .preloader{
-        display:none;
-    }
-
-    #snowCanvas{
         display:none;
     }
 
@@ -3324,6 +3459,14 @@ footer::before{
         bottom:18px;
         width:48px;
         height:48px;
+    }
+
+    .holiday-audio-btn{
+        right:18px;
+        bottom:78px;
+        width:48px;
+        height:48px;
+        font-size:1rem;
     }
 
     .whatsapp-float{
