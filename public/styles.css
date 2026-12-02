@@ -2497,9 +2497,9 @@ footer::before{
 
 .footer-grid{
     display:grid;
-    grid-template-columns:1.2fr 1fr 1fr;
-    gap:60px;
-    padding:80px 0 60px;
+    grid-template-columns:1.05fr 1.65fr 0.75fr;
+    gap:44px;
+    padding:72px 0 56px;
 }
 
 .footer-brand{
@@ -2565,17 +2565,18 @@ footer::before{
 }
 
 .payment-badges{
-    display:flex;
-    flex-wrap:wrap;
+    display:grid;
+    grid-template-columns:repeat(3, max-content);
+    justify-items:start;
     gap:10px;
 }
 
 .pay-item{
     display:inline-flex;
     align-items:center;
-    gap:9px;
-    padding:9px 16px;
-    font-size:.8rem;
+    gap:8px;
+    padding:8px 13px;
+    font-size:.78rem;
     font-weight:700;
     color:var(--primary-dark);
     background:rgba(255,255,255,.96);
@@ -3455,6 +3456,8 @@ footer::before{
     }
 
     .payment-badges{
+        display:flex;
+        flex-wrap:wrap;
         justify-content:center;
     }
 
