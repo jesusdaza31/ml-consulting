@@ -76,6 +76,12 @@ app.post('/api/auth/logout', (req, res) => {
   else res.status(500).json({ error: 'Function not found' });
 });
 
+app.post('/api/auth/magic-link', (req, res) => {
+  const fn = loadFunction('./api/auth/magic-link');
+  if (fn) fn(req, res);
+  else res.status(500).json({ error: 'Function not found' });
+});
+
 app.get('/api/auth/me', (req, res) => {
   const fn = loadFunction('./api/auth/me');
   if (fn) fn(req, res);

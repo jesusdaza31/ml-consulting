@@ -2,6 +2,7 @@ const handleLogin = require('./auth/login');
 const handleRegister = require('./auth/register');
 const handleLogout = require('./auth/logout');
 const handleMe = require('./auth/me');
+const handleMagicLink = require('./auth/magic-link');
 const { supabaseAdmin } = require('./lib/supabase');
 
 module.exports = async (req, res) => {
@@ -29,6 +30,7 @@ module.exports = async (req, res) => {
 
   if (path === '/login') return handleLogin(req, res);
   if (path === '/register') return handleRegister(req, res);
+  if (path === '/magic-link') return handleMagicLink(req, res);
   if (path === '/me') return handleMe(req, res);
   if (path === '/logout') return handleLogout(req, res);
 

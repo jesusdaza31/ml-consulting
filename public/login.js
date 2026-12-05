@@ -632,6 +632,20 @@ async function handleResetPassword(e) {
   }
 }
 
+function deriveNameFromEmail(email) {
+  const local = String(email || '').split('@')[0].trim();
+  if (!local) return 'Usuario';
+  const cleaned = local
+    .replace(/[._-]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (!cleaned) return 'Usuario';
+  return cleaned
+    .split(' ')
+    .map(w => w.charAt(0).toUpperCase() + w.slice(1))
+    .join(' ');
+}
+
 async function handleMagicLink(e) {
   e.preventDefault();
   const errorEl = document.getElementById('magicError');
@@ -649,20 +663,46 @@ async function handleMagicLink(e) {
   submitBtn.disabled = true;
   submitBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Enviando...';
 
+  const redirectTo = window.location.origin + '/login.html';
+
   try {
-    const { error } = await supabaseClient.auth.signInWithOtp({
-      email,
-      options: {
-        emailRedirectTo: window.location.origin + '/login.html'
-      }
+    const res = await fetch('/api/auth/magic-link', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, redirectTo })
     });
-    if (error) {
-      return showError(errorEl, error.message || 'No se pudo enviar el enlace de acceso.');
+
+    if (res.ok) {
+      if (successEl) {
+        successEl.textContent = '¡Listo! Revisa tu correo y haz clic en el enlace para entrar.';
+        successEl.hidden = false;
+      }
+      return;
     }
-    if (successEl) {
-      successEl.textContent = '¡Listo! Revisa tu correo y haz clic en el enlace para entrar.';
-      successEl.hidden = false;
+
+    let json = {};
+    try { json = await res.json(); } catch (_) { /* empty */ }
+
+    if (res.status === 503 && json.fallback) {
+      // Fallback si SMTP aún no está configurado en el servidor
+      const { error } = await supabaseClient.auth.signInWithOtp({
+        email,
+        options: {
+          emailRedirectTo: redirectTo,
+          data: { name: deriveNameFromEmail(email) }
+        }
+      });
+      if (error) {
+        return showError(errorEl, error.message || 'No se pudo enviar el enlace de acceso.');
+      }
+      if (successEl) {
+        successEl.textContent = '¡Listo! Revisa tu correo y haz clic en el enlace para entrar.';
+        successEl.hidden = false;
+      }
+      return;
     }
+
+    return showError(errorEl, json.error || 'No se pudo enviar el enlace de acceso.');
   } catch (err) {
     showError(errorEl, 'No se pudo conectar con el servidor. Inténtalo de nuevo.');
   } finally {

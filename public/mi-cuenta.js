@@ -717,7 +717,9 @@ async function init() {
       return;
     }
     state.user = res.data.user;
-    $('mcUserName').textContent = state.user.name.split(' ')[0];
+    const fallbackName = state.user.email ? state.user.email.split('@')[0] : 'Usuario';
+    const displayName = String(state.user.name || '').trim() || fallbackName;
+    $('mcUserName').textContent = displayName.split(' ')[0];
     $('mcLogout').addEventListener('click', logout);
     $('mcBack').addEventListener('click', () => showView(state.currentTab));
     $('mcCatBack').addEventListener('click', () => showView('catalogo'));

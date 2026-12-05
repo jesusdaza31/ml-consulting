@@ -912,7 +912,8 @@ function renderAuth(user, inscripciones) {
 
     if (user) {
 
-        const first = String(user.name || "").split(" ")[0] || "usuario";
+        const fallbackName = user.email ? String(user.email).split("@")[0] : "usuario";
+        const first = String(user.name || "").trim().split(" ")[0] || fallbackName;
 
         // Con sesión, el CTA de WhatsApp del header se oculta para que
         // el header quede limpio: menú + Hola, Nombre + Mis cursos + Cerrar.

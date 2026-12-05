@@ -1,4 +1,4 @@
-const { requireAuth } = require('../lib/auth');
+const { requireAuth, resolveUserName } = require('../lib/auth');
 const { supabaseAdmin } = require('../lib/supabase');
 
 module.exports = async (req, res) => {
@@ -47,7 +47,7 @@ module.exports = async (req, res) => {
     res.json({
       user: {
         id: profile.id,
-        name: profile.name,
+        name: resolveUserName(req.user, profile),
         email: req.user.email,
         phone: profile.phone || req.user.phone || '',
         role: profile.role,
