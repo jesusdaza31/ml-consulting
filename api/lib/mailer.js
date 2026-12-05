@@ -1,4 +1,5 @@
 const crypto = require('crypto');
+const net = require('net');
 const tls = require('tls');
 
 let nodemailer = null;
@@ -40,12 +41,10 @@ function buildMagicLinkHtml({ name, actionUrl, logoUrl }) {
     <tr>
       <td align="center">
         <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:560px;background-color:#FFFFFF;border-radius:16px;overflow:hidden;border:1px solid #EAE2D9;box-shadow:0 12px 32px rgba(63,18,32,0.08);">
-          <!-- Barra superior de marca -->
           <tr>
             <td style="height:6px;background:linear-gradient(90deg,#6A2035 0%,#C8A76B 100%);background-color:#6A2035;font-size:0;line-height:0;">&nbsp;</td>
           </tr>
 
-          <!-- Encabezado con círculo del logo y nombre de la empresa -->
           <tr>
             <td align="center" style="padding:32px 32px 22px;border-bottom:1px solid #F2ECE4;">
               <table role="presentation" cellspacing="0" cellpadding="0" border="0" style="margin:0 auto 14px;">
@@ -66,7 +65,6 @@ function buildMagicLinkHtml({ name, actionUrl, logoUrl }) {
             </td>
           </tr>
 
-          <!-- Cuerpo del mensaje -->
           <tr>
             <td style="padding:32px 32px 28px;">
               <p style="margin:0 0 16px;font-size:16px;line-height:1.6;color:#343434;">
@@ -77,7 +75,6 @@ function buildMagicLinkHtml({ name, actionUrl, logoUrl }) {
                 Haz clic en el siguiente botón para acceder directamente a tu cuenta y tus cursos:
               </p>
 
-              <!-- Botón CTA -->
               <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
                 <tr>
                   <td align="center" style="padding:8px 0 26px;">
@@ -89,7 +86,6 @@ function buildMagicLinkHtml({ name, actionUrl, logoUrl }) {
                 </tr>
               </table>
 
-              <!-- Enlace de respaldo limpio -->
               <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#FAF8F5;border:1px solid #EFE8DF;border-radius:10px;">
                 <tr>
                   <td align="center" style="padding:14px 16px;">
@@ -109,7 +105,6 @@ function buildMagicLinkHtml({ name, actionUrl, logoUrl }) {
             </td>
           </tr>
 
-          <!-- Pie de página -->
           <tr>
             <td align="center" style="padding:20px 32px;background-color:#F7F3EE;border-top:1px solid #EFE8DF;">
               <p style="margin:0;font-size:12px;color:#8A7E78;">
@@ -125,43 +120,43 @@ function buildMagicLinkHtml({ name, actionUrl, logoUrl }) {
 </html>`;
 }
 
-function isSmtpConfigured() {
-  return Boolean(
-    process.env.SMTP_USER &&
-    process.env.SMTP_PASS
-  );
-}
-
-function createTransporter() {
-  const host = process.env.SMTP_HOST || 'smtp.gmail.com';
+function getPrimarySmtpConfig() {
+  if (!process.env.SMTP_USER || !process.env.SMTP_PASS) return null;
+  const host = String(process.env.SMTP_HOST || 'smtp.gmail.com').trim();
   const port = Number(process.env.SMTP_PORT || 465);
   const secure = process.env.SMTP_SECURE
     ? process.env.SMTP_SECURE === 'true'
     : port === 465;
-
-  return nodemailer.createTransport({
-    host,
-    port,
-    secure,
-    auth: {
-      user: String(process.env.SMTP_USER || '').trim(),
-      pass: String(process.env.SMTP_PASS || '').replace(/\s+/g, '')
-    }
-  });
+  const user = String(process.env.SMTP_USER).trim();
+  const pass = String(process.env.SMTP_PASS).replace(/\s+/g, '');
+  const fromEmail = String(process.env.SMTP_FROM || user).trim();
+  const fromName = String(process.env.SMTP_FROM_NAME || 'ML Consulting Services').trim();
+  return { host, port, secure, user, pass, fromEmail, fromName };
 }
 
-function sendViaNativeTlsSmtp({ host, port, user, pass, from, fromEmail, to, subject, text, html }) {
+function getFallbackSmtpConfig() {
+  if (!process.env.FALLBACK_SMTP_USER || !process.env.FALLBACK_SMTP_PASS) return null;
+  const host = String(process.env.FALLBACK_SMTP_HOST || 'smtp.gmail.com').trim();
+  const port = Number(process.env.FALLBACK_SMTP_PORT || 465);
+  const secure = process.env.FALLBACK_SMTP_SECURE
+    ? process.env.FALLBACK_SMTP_SECURE === 'true'
+    : port === 465;
+  const user = String(process.env.FALLBACK_SMTP_USER).trim();
+  const pass = String(process.env.FALLBACK_SMTP_PASS).replace(/\s+/g, '');
+  const fromEmail = String(process.env.FALLBACK_SMTP_FROM || user).trim();
+  const fromName = String(process.env.SMTP_FROM_NAME || 'ML Consulting Services').trim();
+  return { host, port, secure, user, pass, fromEmail, fromName };
+}
+
+function isSmtpConfigured() {
+  return Boolean(getPrimarySmtpConfig() || getFallbackSmtpConfig());
+}
+
+function sendViaNativeSmtp({ host, port, secure, user, pass, from, fromEmail, to, subject, text, html }) {
   return new Promise((resolve, reject) => {
     const altBoundary = 'ml_alt_' + Date.now().toString(36) + '_' + crypto.randomBytes(4).toString('hex');
     const domain = (fromEmail.split('@')[1] || 'gmail.com').trim();
     const messageId = `<${crypto.randomUUID()}@${domain}>`;
-    const socket = tls.connect({ host, port, servername: host }, () => {});
-    socket.setEncoding('utf8');
-
-    let buffer = '';
-    let step = 0;
-
-    const sendLine = line => socket.write(line + '\r\n');
 
     const headers = [
       `Date: ${new Date().toUTCString()}`,
@@ -192,65 +187,133 @@ function sendViaNativeTlsSmtp({ host, port, user, pass, from, fromEmail, to, sub
 
     const rawMessage = [...headers, '', ...bodyLines, '.'].join('\r\n');
 
-    socket.on('data', chunk => {
-      buffer += chunk;
-      const lines = buffer.split(/\r?\n/);
-      buffer = lines.pop() || '';
+    let buffer = '';
+    let step = secure ? 'CONNECT_TLS' : 'CONNECT_PLAIN';
+    let activeSocket = null;
 
-      for (const line of lines) {
-        if (!line || /^\d{3}-/.test(line)) continue;
-        const code = parseInt(line.slice(0, 3), 10);
-        if (code >= 400) {
-          socket.destroy();
-          return reject(new Error(`SMTP error ${code}: ${line}`));
+    const sendLine = line => activeSocket.write(line + '\r\n');
+
+    const attachHandlers = sock => {
+      activeSocket = sock;
+      sock.setEncoding('utf8');
+
+      sock.on('data', chunk => {
+        buffer += chunk;
+        const lines = buffer.split(/\r?\n/);
+        buffer = lines.pop() || '';
+
+        for (const line of lines) {
+          if (!line || /^\d{3}-/.test(line)) continue;
+          const code = parseInt(line.slice(0, 3), 10);
+          if (code >= 400) {
+            sock.destroy();
+            return reject(new Error(`SMTP error ${code}: ${line}`));
+          }
+
+          if (step === 'CONNECT_PLAIN' && code === 220) {
+            step = 'EHLO_PLAIN';
+            sendLine(`EHLO ${domain}`);
+          } else if (step === 'EHLO_PLAIN' && code === 250) {
+            step = 'STARTTLS';
+            sendLine('STARTTLS');
+          } else if (step === 'STARTTLS' && code === 220) {
+            step = 'EHLO_TLS';
+            buffer = '';
+            sock.removeAllListeners('data');
+            sock.removeAllListeners('error');
+            const tlsSock = tls.connect({ socket: sock, servername: host }, () => {
+              sendLine(`EHLO ${domain}`);
+            });
+            attachHandlers(tlsSock);
+            return;
+          } else if (step === 'CONNECT_TLS' && code === 220) {
+            step = 'EHLO_TLS';
+            sendLine(`EHLO ${domain}`);
+          } else if (step === 'EHLO_TLS' && code === 250) {
+            step = 'AUTH';
+            sendLine('AUTH LOGIN');
+          } else if (step === 'AUTH' && code === 334) {
+            step = 'USER';
+            sendLine(Buffer.from(user, 'utf8').toString('base64'));
+          } else if (step === 'USER' && code === 334) {
+            step = 'PASS';
+            sendLine(Buffer.from(pass, 'utf8').toString('base64'));
+          } else if (step === 'PASS' && code === 235) {
+            step = 'MAIL_FROM';
+            sendLine(`MAIL FROM:<${fromEmail}>`);
+          } else if (step === 'MAIL_FROM' && code === 250) {
+            step = 'RCPT_TO';
+            sendLine(`RCPT TO:<${to}>`);
+          } else if (step === 'RCPT_TO' && (code === 250 || code === 251)) {
+            step = 'DATA';
+            sendLine('DATA');
+          } else if (step === 'DATA' && code === 354) {
+            step = 'BODY';
+            sendLine(rawMessage);
+          } else if (step === 'BODY' && code === 250) {
+            step = 'QUIT';
+            sendLine('QUIT');
+            sock.end();
+            return resolve();
+          }
         }
-        if (step === 0 && code === 220) {
-          step = 1;
-          sendLine(`EHLO ${domain}`);
-        } else if (step === 1 && code === 250) {
-          step = 2;
-          sendLine('AUTH LOGIN');
-        } else if (step === 2 && code === 334) {
-          step = 3;
-          sendLine(Buffer.from(user, 'utf8').toString('base64'));
-        } else if (step === 3 && code === 334) {
-          step = 4;
-          sendLine(Buffer.from(pass, 'utf8').toString('base64'));
-        } else if (step === 4 && code === 235) {
-          step = 5;
-          sendLine(`MAIL FROM:<${user}>`);
-        } else if (step === 5 && code === 250) {
-          step = 6;
-          sendLine(`RCPT TO:<${to}>`);
-        } else if (step === 6 && (code === 250 || code === 251)) {
-          step = 7;
-          sendLine('DATA');
-        } else if (step === 7 && code === 354) {
-          step = 8;
-          sendLine(rawMessage);
-        } else if (step === 8 && code === 250) {
-          step = 9;
-          sendLine('QUIT');
-          socket.end();
-          return resolve();
-        }
-      }
+      });
+
+      sock.on('error', reject);
+    };
+
+    const initialSocket = secure
+      ? tls.connect({ host, port, servername: host })
+      : net.connect({ host, port });
+
+    attachHandlers(initialSocket);
+  });
+}
+
+async function sendWithConfig(cfg, { to, subject, text, html }) {
+  const from = `"${cfg.fromName}" <${cfg.fromEmail}>`;
+  if (nodemailer) {
+    const transporter = nodemailer.createTransport({
+      host: cfg.host,
+      port: cfg.port,
+      secure: cfg.secure,
+      auth: { user: cfg.user, pass: cfg.pass }
     });
+    await transporter.sendMail({
+      from,
+      replyTo: cfg.fromEmail,
+      to,
+      subject,
+      text,
+      html
+    });
+    return;
+  }
 
-    socket.on('error', reject);
+  await sendViaNativeSmtp({
+    host: cfg.host,
+    port: cfg.port,
+    secure: cfg.secure,
+    user: cfg.user,
+    pass: cfg.pass,
+    from,
+    fromEmail: cfg.fromEmail,
+    to,
+    subject,
+    text,
+    html
   });
 }
 
 async function sendMagicLinkEmail({ to, name, actionUrl, logoUrl }) {
-  if (!isSmtpConfigured()) {
+  const primary = getPrimarySmtpConfig();
+  const fallback = getFallbackSmtpConfig();
+
+  if (!primary && !fallback) {
     throw new Error('SMTP_NOT_CONFIGURED');
   }
 
-  const fromEmail = String(process.env.SMTP_FROM || process.env.SMTP_USER).trim();
-  const fromName = process.env.SMTP_FROM_NAME || 'ML Consulting Services';
-  const from = `"${fromName}" <${fromEmail}>`;
   const subject = 'Tu enlace de acceso — ML Consulting Services';
-
   const html = buildMagicLinkHtml({ name, actionUrl, logoUrl: logoUrl || DEFAULT_PUBLIC_LOGO });
   const text = [
     `Hola ${name || 'cliente'},`,
@@ -262,26 +325,17 @@ async function sendMagicLinkEmail({ to, name, actionUrl, logoUrl }) {
     'Si no solicitaste este correo, puedes ignorarlo.'
   ].join('\n');
 
-  if (nodemailer) {
-    const transporter = createTransporter();
-    await transporter.sendMail({ from, replyTo: fromEmail, to, subject, text, html });
-    return;
+  if (primary) {
+    try {
+      await sendWithConfig(primary, { to, subject, text, html });
+      return;
+    } catch (primaryErr) {
+      if (!fallback) throw primaryErr;
+      console.warn('SMTP primario falló, usando fallback:', primaryErr.message);
+    }
   }
 
-  const host = process.env.SMTP_HOST || 'smtp.gmail.com';
-  const port = Number(process.env.SMTP_PORT || 465);
-  await sendViaNativeTlsSmtp({
-    host,
-    port,
-    user: String(process.env.SMTP_USER || '').trim(),
-    pass: String(process.env.SMTP_PASS || '').replace(/\s+/g, ''),
-    from,
-    fromEmail,
-    to,
-    subject,
-    text,
-    html
-  });
+  await sendWithConfig(fallback, { to, subject, text, html });
 }
 
 module.exports = {
