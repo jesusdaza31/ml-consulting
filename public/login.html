@@ -83,6 +83,11 @@
                            autocomplete="current-password" required>
                 </label>
 
+                <div class="auth-aux-links">
+                    <button type="button" class="btn-link" id="forgotPasswordBtn">¿Olvidaste tu contraseña?</button>
+                    <button type="button" class="btn-link" id="magicLinkBtn">Entrar sin contraseña</button>
+                </div>
+
                 <p class="auth-error" id="loginError" hidden></p>
 
                 <button type="submit" class="auth-btn">
@@ -169,6 +174,104 @@
                 </p>
                 <button type="button" class="btn-link otp-back-link" id="backToRegisterBtn">
                     <i class="fa-solid fa-arrow-left"></i> Cambiar correo o volver
+                </button>
+            </div>
+        </div>
+
+        <!-- RECUPERAR CONTRASEÑA -->
+        <div class="auth-verify-view" id="forgotView" hidden>
+            <div class="otp-header">
+                <div class="otp-icon-wrap">
+                    <i class="fa-solid fa-key"></i>
+                </div>
+                <h2>Recuperar contraseña</h2>
+                <p class="otp-instruction">
+                    Ingresa tu correo y te enviaremos un enlace para restablecer tu contraseña.
+                </p>
+            </div>
+
+            <form id="forgotForm" novalidate>
+                <label class="auth-field">
+                    <span>Correo electrónico</span>
+                    <input type="email" name="email" placeholder="tu@correo.com" autocomplete="email" required>
+                </label>
+
+                <p class="auth-error" id="forgotError" hidden></p>
+                <p class="auth-success" id="forgotSuccess" hidden></p>
+
+                <button type="submit" class="auth-btn" id="forgotSubmitBtn">
+                    Enviar enlace de recuperación <i class="fa-solid fa-paper-plane"></i>
+                </button>
+            </form>
+
+            <div class="otp-footer">
+                <button type="button" class="btn-link otp-back-link" data-back-auth>
+                    <i class="fa-solid fa-arrow-left"></i> Volver a iniciar sesión
+                </button>
+            </div>
+        </div>
+
+        <!-- DEFINIR NUEVA CONTRASEÑA (RECOVERY CALLBACK) -->
+        <div class="auth-verify-view" id="resetPasswordView" hidden>
+            <div class="otp-header">
+                <div class="otp-icon-wrap">
+                    <i class="fa-solid fa-lock"></i>
+                </div>
+                <h2>Nueva contraseña</h2>
+                <p class="otp-instruction">
+                    Elige una nueva contraseña para tu cuenta (mínimo 6 caracteres).
+                </p>
+            </div>
+
+            <form id="resetPasswordForm" novalidate>
+                <label class="auth-field">
+                    <span>Nueva contraseña</span>
+                    <input type="password" name="password" placeholder="••••••••" autocomplete="new-password" required>
+                </label>
+
+                <label class="auth-field">
+                    <span>Confirmar contraseña</span>
+                    <input type="password" name="confirmPassword" placeholder="••••••••" autocomplete="new-password" required>
+                </label>
+
+                <p class="auth-error" id="resetError" hidden></p>
+                <p class="auth-success" id="resetSuccess" hidden></p>
+
+                <button type="submit" class="auth-btn" id="resetSubmitBtn">
+                    Guardar contraseña <i class="fa-solid fa-check"></i>
+                </button>
+            </form>
+        </div>
+
+        <!-- ENTRAR SIN CONTRASEÑA (MAGIC LINK) -->
+        <div class="auth-verify-view" id="magicLinkView" hidden>
+            <div class="otp-header">
+                <div class="otp-icon-wrap">
+                    <i class="fa-solid fa-wand-magic-sparkles"></i>
+                </div>
+                <h2>Entrar sin contraseña</h2>
+                <p class="otp-instruction">
+                    Te enviaremos un enlace mágico a tu correo para iniciar sesión con un solo clic.
+                </p>
+            </div>
+
+            <form id="magicLinkForm" novalidate>
+                <label class="auth-field">
+                    <span>Correo electrónico</span>
+                    <input type="email" name="email" placeholder="tu@correo.com" autocomplete="email" required>
+                </label>
+
+                <p class="auth-error" id="magicError" hidden></p>
+                <p class="auth-success" id="magicSuccess" hidden></p>
+
+                <button type="submit" class="auth-btn" id="magicSubmitBtn">
+                    Enviar enlace de acceso <i class="fa-solid fa-paper-plane"></i>
+                </button>
+            </form>
+
+            <div class="otp-footer">
+                <button type="button" class="btn-link otp-back-link" data-back-auth>
+                    <i class="fa-solid fa-arrow-left"></i> Volver a iniciar sesión
                 </button>
             </div>
         </div>

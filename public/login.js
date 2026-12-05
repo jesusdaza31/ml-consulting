@@ -17,6 +17,16 @@ const googleAuthBtn = document.getElementById('googleAuthBtn');
 const googleBtnLabel = document.getElementById('googleBtnLabel');
 
 const verifyView = document.getElementById('verifyView');
+const forgotView = document.getElementById('forgotView');
+const resetPasswordView = document.getElementById('resetPasswordView');
+const magicLinkView = document.getElementById('magicLinkView');
+
+function showAuthView(activeEl) {
+  if (authLoading) authLoading.hidden = true;
+  [authFormsContainer, verifyView, forgotView, resetPasswordView, magicLinkView].forEach(el => {
+    if (el) el.hidden = (el !== activeEl);
+  });
+}
 const verifyForm = document.getElementById('verifyForm');
 const verifyEmailDisplay = document.getElementById('verifyEmailDisplay');
 const verifyError = document.getElementById('verifyError');
@@ -110,30 +120,40 @@ async function redirectAfterAuth() {
 async function checkOAuthCallback() {
   const hash = window.location.hash || '';
   const search = window.location.search || '';
+  const isRecovery = hash.includes('type=recovery') || search.includes('type=recovery');
+  const hasCallbackParams = hash.includes('access_token=') || search.includes('code=');
 
-  // Si hay tokens en el hash o código en el query
-  if (hash.includes('access_token=') || search.includes('code=')) {
+  // Si hay tokens en el hash o código en el query (y no es recuperación de contraseña)
+  if (hasCallbackParams && !isRecovery) {
     isProcessingOAuth = true;
-    showLoading('Iniciando sesión con Google...');
+    showLoading('Iniciando sesión...');
+  } else if (isRecovery) {
+    showAuthView(resetPasswordView);
   }
 
   // Escuchar cambio de estado en Supabase
   supabaseClient.auth.onAuthStateChange(async (event, session) => {
+    if (event === 'PASSWORD_RECOVERY') {
+      isProcessingOAuth = false;
+      showAuthView(resetPasswordView);
+      return;
+    }
+
     if (session && (event === 'SIGNED_IN' || event === 'INITIAL_SESSION')) {
       localStorage.setItem('sb_access_token', session.access_token);
       localStorage.setItem('sb_refresh_token', session.refresh_token);
 
-      if (isProcessingOAuth || hash.includes('access_token=') || search.includes('code=')) {
+      if (!isRecovery && (isProcessingOAuth || hasCallbackParams)) {
         showLoading('¡Sesión confirmada! Redirigiendo...');
         await redirectAfterAuth();
       }
     }
   });
 
-  // Si no hubo hash pero ya había sesión activa y no es un logout explícito
+  // Si no hubo hash pero ya había sesión activa y no es recuperación
   try {
     const { data: { session } } = await supabaseClient.auth.getSession();
-    if (session && (hash.includes('access_token=') || search.includes('code='))) {
+    if (session && hasCallbackParams && !isRecovery) {
       localStorage.setItem('sb_access_token', session.access_token);
       localStorage.setItem('sb_refresh_token', session.refresh_token);
       await redirectAfterAuth();
@@ -532,6 +552,125 @@ if (resendOtpBtn) {
   resendOtpBtn.addEventListener('click', handleResendOtp);
 }
 
+/* ---------- Recuperar Contraseña y Magic Link ---------- */
+
+async function handleForgotPassword(e) {
+  e.preventDefault();
+  const errorEl = document.getElementById('forgotError');
+  const successEl = document.getElementById('forgotSuccess');
+  const submitBtn = document.getElementById('forgotSubmitBtn');
+  hideError(errorEl);
+  if (successEl) successEl.hidden = true;
+
+  const email = String(new FormData(e.target).get('email') || '').trim();
+  if (!/^\S+@\S+\.\S+$/.test(email)) {
+    return showError(errorEl, 'Ingresa un correo electrónico válido.');
+  }
+
+  const originalHtml = submitBtn.innerHTML;
+  submitBtn.disabled = true;
+  submitBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Enviando...';
+
+  try {
+    const { error } = await supabaseClient.auth.resetPasswordForEmail(email, {
+      redirectTo: window.location.origin + '/login.html'
+    });
+    if (error) {
+      return showError(errorEl, error.message || 'No se pudo enviar el enlace de recuperación.');
+    }
+    if (successEl) {
+      successEl.textContent = 'Te enviamos un enlace a tu correo para restablecer tu contraseña.';
+      successEl.hidden = false;
+    }
+  } catch (err) {
+    showError(errorEl, 'No se pudo conectar con el servidor. Inténtalo de nuevo.');
+  } finally {
+    submitBtn.disabled = false;
+    submitBtn.innerHTML = originalHtml;
+  }
+}
+
+async function handleResetPassword(e) {
+  e.preventDefault();
+  const errorEl = document.getElementById('resetError');
+  const successEl = document.getElementById('resetSuccess');
+  const submitBtn = document.getElementById('resetSubmitBtn');
+  hideError(errorEl);
+  if (successEl) successEl.hidden = true;
+
+  const formData = new FormData(e.target);
+  const password = String(formData.get('password') || '');
+  const confirmPassword = String(formData.get('confirmPassword') || '');
+
+  if (password.length < 6) {
+    return showError(errorEl, 'La contraseña debe tener al menos 6 caracteres.');
+  }
+  if (password !== confirmPassword) {
+    return showError(errorEl, 'Las contraseñas no coinciden.');
+  }
+
+  const originalHtml = submitBtn.innerHTML;
+  submitBtn.disabled = true;
+  submitBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Guardando...';
+
+  try {
+    const { error } = await supabaseClient.auth.updateUser({ password });
+    if (error) {
+      submitBtn.disabled = false;
+      submitBtn.innerHTML = originalHtml;
+      return showError(errorEl, error.message || 'No se pudo actualizar la contraseña.');
+    }
+    if (successEl) {
+      successEl.textContent = '¡Contraseña actualizada! Redirigiendo...';
+      successEl.hidden = false;
+    }
+    setTimeout(() => redirectAfterAuth(), 1200);
+  } catch (err) {
+    submitBtn.disabled = false;
+    submitBtn.innerHTML = originalHtml;
+    showError(errorEl, 'Ocurrió un error al actualizar la contraseña.');
+  }
+}
+
+async function handleMagicLink(e) {
+  e.preventDefault();
+  const errorEl = document.getElementById('magicError');
+  const successEl = document.getElementById('magicSuccess');
+  const submitBtn = document.getElementById('magicSubmitBtn');
+  hideError(errorEl);
+  if (successEl) successEl.hidden = true;
+
+  const email = String(new FormData(e.target).get('email') || '').trim();
+  if (!/^\S+@\S+\.\S+$/.test(email)) {
+    return showError(errorEl, 'Ingresa un correo electrónico válido.');
+  }
+
+  const originalHtml = submitBtn.innerHTML;
+  submitBtn.disabled = true;
+  submitBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Enviando...';
+
+  try {
+    const { error } = await supabaseClient.auth.signInWithOtp({
+      email,
+      options: {
+        emailRedirectTo: window.location.origin + '/login.html'
+      }
+    });
+    if (error) {
+      return showError(errorEl, error.message || 'No se pudo enviar el enlace de acceso.');
+    }
+    if (successEl) {
+      successEl.textContent = '¡Listo! Revisa tu correo y haz clic en el enlace para entrar.';
+      successEl.hidden = false;
+    }
+  } catch (err) {
+    showError(errorEl, 'No se pudo conectar con el servidor. Inténtalo de nuevo.');
+  } finally {
+    submitBtn.disabled = false;
+    submitBtn.innerHTML = originalHtml;
+  }
+}
+
 /* ---------- Asignación de Formularios e Inicialización ---------- */
 
 const loginForm = document.getElementById('loginForm');
@@ -539,6 +678,25 @@ if (loginForm) loginForm.addEventListener('submit', handleLogin);
 
 const registerForm = document.getElementById('registerForm');
 if (registerForm) registerForm.addEventListener('submit', handleRegister);
+
+const forgotPasswordBtn = document.getElementById('forgotPasswordBtn');
+if (forgotPasswordBtn) forgotPasswordBtn.addEventListener('click', () => showAuthView(forgotView));
+
+const magicLinkBtn = document.getElementById('magicLinkBtn');
+if (magicLinkBtn) magicLinkBtn.addEventListener('click', () => showAuthView(magicLinkView));
+
+document.querySelectorAll('[data-back-auth]').forEach(btn => {
+  btn.addEventListener('click', () => showAuthView(authFormsContainer));
+});
+
+const forgotForm = document.getElementById('forgotForm');
+if (forgotForm) forgotForm.addEventListener('submit', handleForgotPassword);
+
+const resetPasswordForm = document.getElementById('resetPasswordForm');
+if (resetPasswordForm) resetPasswordForm.addEventListener('submit', handleResetPassword);
+
+const magicLinkForm = document.getElementById('magicLinkForm');
+if (magicLinkForm) magicLinkForm.addEventListener('submit', handleMagicLink);
 
 // Iniciar detección de sesión / OAuth al cargar
 checkOAuthCallback();

@@ -587,6 +587,24 @@ input{
     text-decoration:underline;
 }
 
+.auth-aux-links{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    gap:10px;
+    flex-wrap:wrap;
+    margin:-4px 0 4px;
+}
+
+.auth-aux-links .btn-link{
+    font-size:.82rem;
+    text-decoration:none;
+}
+
+.auth-aux-links .btn-link:hover{
+    text-decoration:underline;
+}
+
 /* ========= RESPONSIVE ========= */
 
 @media(max-width:480px){
