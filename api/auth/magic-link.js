@@ -66,7 +66,10 @@ module.exports = async (req, res) => {
       }
     }
 
-    const logoUrl = baseUrl ? `${baseUrl}/assets/logo.png` : '';
+    const isLocal = !baseUrl || /localhost|127\.0\.0\.1/i.test(baseUrl);
+    const logoUrl = isLocal
+      ? 'https://ml-consulting-ashen.vercel.app/assets/logo.png'
+      : `${baseUrl}/assets/logo.png`;
 
     await sendMagicLinkEmail({
       to: email,

@@ -1,5 +1,3 @@
-const fs = require('fs');
-const path = require('path');
 const crypto = require('crypto');
 const tls = require('tls');
 
@@ -10,22 +8,10 @@ try {
   nodemailer = null;
 }
 
-const LOGO_CID = 'ml-logo@mlconsulting';
+const DEFAULT_PUBLIC_LOGO = 'https://ml-consulting-ashen.vercel.app/assets/logo.png';
 
 function wrapBase64(b64) {
   return String(b64 || '').replace(/.{1,76}/g, '$&\r\n').trimEnd();
-}
-
-function getInlineLogoBase64() {
-  try {
-    const logoPath = path.resolve(__dirname, '../../public/assets/logo.png');
-    if (fs.existsSync(logoPath)) {
-      return fs.readFileSync(logoPath).toString('base64');
-    }
-  } catch (_) {
-    /* fallback a logoUrl */
-  }
-  return null;
 }
 
 function escapeHtml(str) {
@@ -40,7 +26,7 @@ function escapeHtml(str) {
 function buildMagicLinkHtml({ name, actionUrl, logoUrl }) {
   const safeName = escapeHtml(name || 'cliente');
   const safeUrl = escapeHtml(actionUrl);
-  const safeLogo = logoUrl ? escapeHtml(logoUrl) : '';
+  const safeLogo = escapeHtml(logoUrl || DEFAULT_PUBLIC_LOGO);
 
   return `<!DOCTYPE html>
 <html lang="es">
@@ -59,10 +45,18 @@ function buildMagicLinkHtml({ name, actionUrl, logoUrl }) {
             <td style="height:6px;background:linear-gradient(90deg,#6A2035 0%,#C8A76B 100%);background-color:#6A2035;font-size:0;line-height:0;">&nbsp;</td>
           </tr>
 
-          <!-- Encabezado con logo y nombre de la empresa -->
+          <!-- Encabezado con círculo del logo y nombre de la empresa -->
           <tr>
-            <td align="center" style="padding:32px 32px 20px;border-bottom:1px solid #F2ECE4;">
-              ${safeLogo ? `<img src="${safeLogo}" alt="ML Consulting Services" width="68" height="68" style="display:block;width:68px;height:68px;object-fit:contain;margin:0 auto 12px;border-radius:12px;">` : ''}
+            <td align="center" style="padding:32px 32px 22px;border-bottom:1px solid #F2ECE4;">
+              <table role="presentation" cellspacing="0" cellpadding="0" border="0" style="margin:0 auto 14px;">
+                <tr>
+                  <td align="center" valign="middle" width="84" height="84"
+                      style="width:84px;height:84px;border-radius:50%;background-color:#FAF8F5;border:2px solid #C8A76B;text-align:center;vertical-align:middle;padding:10px;">
+                    <img src="${safeLogo}" alt="ML Consulting Services" width="60" height="60"
+                         style="display:block;width:60px;height:60px;object-fit:contain;margin:0 auto;border:0;outline:none;">
+                  </td>
+                </tr>
+              </table>
               <h1 style="margin:0;font-family:Georgia,'Times New Roman',serif;font-size:24px;font-weight:700;color:#3F1220;letter-spacing:0.3px;">
                 ML Consulting <span style="color:#A8813C;font-style:italic;font-weight:600;">Services</span>
               </h1>
@@ -86,24 +80,24 @@ function buildMagicLinkHtml({ name, actionUrl, logoUrl }) {
               <!-- Botón CTA -->
               <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
                 <tr>
-                  <td align="center" style="padding:8px 0 28px;">
+                  <td align="center" style="padding:8px 0 26px;">
                     <a href="${safeUrl}" target="_blank" rel="noopener noreferrer"
-                       style="display:inline-block;background-color:#6A2035;color:#FFFFFF;text-decoration:none;font-size:15px;font-weight:700;padding:15px 34px;border-radius:50px;letter-spacing:0.3px;box-shadow:0 6px 18px rgba(106,32,53,0.28);">
+                       style="display:inline-block;background-color:#6A2035;color:#FFFFFF;text-decoration:none;font-size:15px;font-weight:700;padding:15px 34px;border-radius:50px;letter-spacing:0.3px;">
                       Iniciar sesión ahora &rarr;
                     </a>
                   </td>
                 </tr>
               </table>
 
-              <!-- Enlace de respaldo -->
+              <!-- Enlace de respaldo limpio -->
               <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#FAF8F5;border:1px solid #EFE8DF;border-radius:10px;">
                 <tr>
-                  <td style="padding:14px 16px;">
-                    <p style="margin:0 0 6px;font-size:12px;font-weight:600;color:#6B6460;">
-                      ¿El botón no funciona? Copia y pega este enlace en tu navegador:
-                    </p>
-                    <p style="margin:0;font-size:12px;line-height:1.5;word-break:break-all;">
-                      <a href="${safeUrl}" style="color:#6A2035;text-decoration:underline;">${safeUrl}</a>
+                  <td align="center" style="padding:14px 16px;">
+                    <p style="margin:0;font-size:13px;line-height:1.5;color:#6B6460;">
+                      ¿Problemas con el botón?
+                      <a href="${safeUrl}" target="_blank" rel="noopener noreferrer" style="color:#6A2035;font-weight:600;text-decoration:underline;">
+                        Haz clic aquí para acceder
+                      </a>
                     </p>
                   </td>
                 </tr>
@@ -156,9 +150,8 @@ function createTransporter() {
   });
 }
 
-function sendViaNativeTlsSmtp({ host, port, user, pass, from, fromEmail, to, subject, text, html, logoBase64 }) {
+function sendViaNativeTlsSmtp({ host, port, user, pass, from, fromEmail, to, subject, text, html }) {
   return new Promise((resolve, reject) => {
-    const relatedBoundary = 'ml_rel_' + Date.now().toString(36) + '_' + crypto.randomBytes(4).toString('hex');
     const altBoundary = 'ml_alt_' + Date.now().toString(36) + '_' + crypto.randomBytes(4).toString('hex');
     const domain = (fromEmail.split('@')[1] || 'gmail.com').trim();
     const messageId = `<${crypto.randomUUID()}@${domain}>`;
@@ -170,7 +163,18 @@ function sendViaNativeTlsSmtp({ host, port, user, pass, from, fromEmail, to, sub
 
     const sendLine = line => socket.write(line + '\r\n');
 
-    const altPart = [
+    const headers = [
+      `Date: ${new Date().toUTCString()}`,
+      `From: ${from}`,
+      `Reply-To: ${fromEmail}`,
+      `To: ${to}`,
+      `Subject: =?UTF-8?B?${Buffer.from(subject, 'utf8').toString('base64')}?=`,
+      `Message-ID: ${messageId}`,
+      'MIME-Version: 1.0',
+      `Content-Type: multipart/alternative; boundary="${altBoundary}"`
+    ];
+
+    const bodyLines = [
       `--${altBoundary}`,
       'Content-Type: text/plain; charset="UTF-8"',
       'Content-Transfer-Encoding: base64',
@@ -185,40 +189,6 @@ function sendViaNativeTlsSmtp({ host, port, user, pass, from, fromEmail, to, sub
       '',
       `--${altBoundary}--`
     ];
-
-    const headers = [
-      `Date: ${new Date().toUTCString()}`,
-      `From: ${from}`,
-      `Reply-To: ${fromEmail}`,
-      `To: ${to}`,
-      `Subject: =?UTF-8?B?${Buffer.from(subject, 'utf8').toString('base64')}?=`,
-      `Message-ID: ${messageId}`,
-      'MIME-Version: 1.0'
-    ];
-
-    let bodyLines;
-    if (logoBase64) {
-      headers.push(`Content-Type: multipart/related; boundary="${relatedBoundary}"`);
-      bodyLines = [
-        `--${relatedBoundary}`,
-        `Content-Type: multipart/alternative; boundary="${altBoundary}"`,
-        '',
-        ...altPart,
-        '',
-        `--${relatedBoundary}`,
-        'Content-Type: image/png; name="logo.png"',
-        'Content-Disposition: inline; filename="logo.png"',
-        `Content-ID: <${LOGO_CID}>`,
-        'Content-Transfer-Encoding: base64',
-        '',
-        wrapBase64(logoBase64),
-        '',
-        `--${relatedBoundary}--`
-      ];
-    } else {
-      headers.push(`Content-Type: multipart/alternative; boundary="${altBoundary}"`);
-      bodyLines = altPart;
-    }
 
     const rawMessage = [...headers, '', ...bodyLines, '.'].join('\r\n');
 
@@ -281,15 +251,12 @@ async function sendMagicLinkEmail({ to, name, actionUrl, logoUrl }) {
   const from = `"${fromName}" <${fromEmail}>`;
   const subject = 'Tu enlace de acceso — ML Consulting Services';
 
-  const logoBase64 = getInlineLogoBase64();
-  const effectiveLogoUrl = logoBase64 ? `cid:${LOGO_CID}` : logoUrl;
-
-  const html = buildMagicLinkHtml({ name, actionUrl, logoUrl: effectiveLogoUrl });
+  const html = buildMagicLinkHtml({ name, actionUrl, logoUrl: logoUrl || DEFAULT_PUBLIC_LOGO });
   const text = [
     `Hola ${name || 'cliente'},`,
     '',
     'Recibimos una solicitud para iniciar sesión en ML Consulting Services.',
-    'Abre este enlace en tu navegador para entrar directamente:',
+    'Abre el siguiente enlace para entrar a tu cuenta:',
     actionUrl,
     '',
     'Si no solicitaste este correo, puedes ignorarlo.'
@@ -297,10 +264,7 @@ async function sendMagicLinkEmail({ to, name, actionUrl, logoUrl }) {
 
   if (nodemailer) {
     const transporter = createTransporter();
-    const attachments = logoBase64
-      ? [{ filename: 'logo.png', content: Buffer.from(logoBase64, 'base64'), cid: LOGO_CID }]
-      : [];
-    await transporter.sendMail({ from, replyTo: fromEmail, to, subject, text, html, attachments });
+    await transporter.sendMail({ from, replyTo: fromEmail, to, subject, text, html });
     return;
   }
 
@@ -316,8 +280,7 @@ async function sendMagicLinkEmail({ to, name, actionUrl, logoUrl }) {
     to,
     subject,
     text,
-    html,
-    logoBase64
+    html
   });
 }
 
