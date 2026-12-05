@@ -16,10 +16,10 @@ function deriveNameFromEmail(email) {
 
 function resolveUserName(user, profile) {
   const profileName = profile && typeof profile.name === 'string' ? profile.name.trim() : '';
-  if (profileName) return profileName;
+  if (profileName && profileName.toLowerCase() !== 'usuario') return profileName;
   const meta = (user && user.user_metadata) || {};
   const metaName = String(meta.name || meta.full_name || '').trim();
-  if (metaName) return metaName;
+  if (metaName && metaName.toLowerCase() !== 'usuario') return metaName;
   return deriveNameFromEmail(user && user.email);
 }
 

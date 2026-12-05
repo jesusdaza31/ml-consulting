@@ -1,3 +1,6 @@
+const fs = require('fs');
+const path = require('path');
+const crypto = require('crypto');
 const tls = require('tls');
 
 let nodemailer = null;
@@ -5,6 +8,24 @@ try {
   nodemailer = require('nodemailer');
 } catch (_) {
   nodemailer = null;
+}
+
+const LOGO_CID = 'ml-logo@mlconsulting';
+
+function wrapBase64(b64) {
+  return String(b64 || '').replace(/.{1,76}/g, '$&\r\n').trimEnd();
+}
+
+function getInlineLogoBase64() {
+  try {
+    const logoPath = path.resolve(__dirname, '../../public/assets/logo.png');
+    if (fs.existsSync(logoPath)) {
+      return fs.readFileSync(logoPath).toString('base64');
+    }
+  } catch (_) {
+    /* fallback a logoUrl */
+  }
+  return null;
 }
 
 function escapeHtml(str) {
@@ -135,9 +156,12 @@ function createTransporter() {
   });
 }
 
-function sendViaNativeTlsSmtp({ host, port, user, pass, from, to, subject, text, html }) {
+function sendViaNativeTlsSmtp({ host, port, user, pass, from, fromEmail, to, subject, text, html, logoBase64 }) {
   return new Promise((resolve, reject) => {
-    const boundary = 'ml_boundary_' + Date.now().toString(36);
+    const relatedBoundary = 'ml_rel_' + Date.now().toString(36) + '_' + crypto.randomBytes(4).toString('hex');
+    const altBoundary = 'ml_alt_' + Date.now().toString(36) + '_' + crypto.randomBytes(4).toString('hex');
+    const domain = (fromEmail.split('@')[1] || 'gmail.com').trim();
+    const messageId = `<${crypto.randomUUID()}@${domain}>`;
     const socket = tls.connect({ host, port, servername: host }, () => {});
     socket.setEncoding('utf8');
 
@@ -146,28 +170,57 @@ function sendViaNativeTlsSmtp({ host, port, user, pass, from, to, subject, text,
 
     const sendLine = line => socket.write(line + '\r\n');
 
-    const rawMessage = [
-      `From: ${from}`,
-      `To: ${to}`,
-      `Subject: =?UTF-8?B?${Buffer.from(subject, 'utf8').toString('base64')}?=`,
-      'MIME-Version: 1.0',
-      `Content-Type: multipart/alternative; boundary="${boundary}"`,
-      '',
-      `--${boundary}`,
+    const altPart = [
+      `--${altBoundary}`,
       'Content-Type: text/plain; charset="UTF-8"',
       'Content-Transfer-Encoding: base64',
       '',
-      Buffer.from(text, 'utf8').toString('base64'),
+      wrapBase64(Buffer.from(text, 'utf8').toString('base64')),
       '',
-      `--${boundary}`,
+      `--${altBoundary}`,
       'Content-Type: text/html; charset="UTF-8"',
       'Content-Transfer-Encoding: base64',
       '',
-      Buffer.from(html, 'utf8').toString('base64'),
+      wrapBase64(Buffer.from(html, 'utf8').toString('base64')),
       '',
-      `--${boundary}--`,
-      '.'
-    ].join('\r\n');
+      `--${altBoundary}--`
+    ];
+
+    const headers = [
+      `Date: ${new Date().toUTCString()}`,
+      `From: ${from}`,
+      `Reply-To: ${fromEmail}`,
+      `To: ${to}`,
+      `Subject: =?UTF-8?B?${Buffer.from(subject, 'utf8').toString('base64')}?=`,
+      `Message-ID: ${messageId}`,
+      'MIME-Version: 1.0'
+    ];
+
+    let bodyLines;
+    if (logoBase64) {
+      headers.push(`Content-Type: multipart/related; boundary="${relatedBoundary}"`);
+      bodyLines = [
+        `--${relatedBoundary}`,
+        `Content-Type: multipart/alternative; boundary="${altBoundary}"`,
+        '',
+        ...altPart,
+        '',
+        `--${relatedBoundary}`,
+        'Content-Type: image/png; name="logo.png"',
+        'Content-Disposition: inline; filename="logo.png"',
+        `Content-ID: <${LOGO_CID}>`,
+        'Content-Transfer-Encoding: base64',
+        '',
+        wrapBase64(logoBase64),
+        '',
+        `--${relatedBoundary}--`
+      ];
+    } else {
+      headers.push(`Content-Type: multipart/alternative; boundary="${altBoundary}"`);
+      bodyLines = altPart;
+    }
+
+    const rawMessage = [...headers, '', ...bodyLines, '.'].join('\r\n');
 
     socket.on('data', chunk => {
       buffer += chunk;
@@ -183,7 +236,7 @@ function sendViaNativeTlsSmtp({ host, port, user, pass, from, to, subject, text,
         }
         if (step === 0 && code === 220) {
           step = 1;
-          sendLine(`EHLO ${host}`);
+          sendLine(`EHLO ${domain}`);
         } else if (step === 1 && code === 250) {
           step = 2;
           sendLine('AUTH LOGIN');
@@ -223,12 +276,15 @@ async function sendMagicLinkEmail({ to, name, actionUrl, logoUrl }) {
     throw new Error('SMTP_NOT_CONFIGURED');
   }
 
-  const fromEmail = process.env.SMTP_FROM || process.env.SMTP_USER;
+  const fromEmail = String(process.env.SMTP_FROM || process.env.SMTP_USER).trim();
   const fromName = process.env.SMTP_FROM_NAME || 'ML Consulting Services';
   const from = `"${fromName}" <${fromEmail}>`;
   const subject = 'Tu enlace de acceso — ML Consulting Services';
 
-  const html = buildMagicLinkHtml({ name, actionUrl, logoUrl });
+  const logoBase64 = getInlineLogoBase64();
+  const effectiveLogoUrl = logoBase64 ? `cid:${LOGO_CID}` : logoUrl;
+
+  const html = buildMagicLinkHtml({ name, actionUrl, logoUrl: effectiveLogoUrl });
   const text = [
     `Hola ${name || 'cliente'},`,
     '',
@@ -241,7 +297,10 @@ async function sendMagicLinkEmail({ to, name, actionUrl, logoUrl }) {
 
   if (nodemailer) {
     const transporter = createTransporter();
-    await transporter.sendMail({ from, to, subject, text, html });
+    const attachments = logoBase64
+      ? [{ filename: 'logo.png', content: Buffer.from(logoBase64, 'base64'), cid: LOGO_CID }]
+      : [];
+    await transporter.sendMail({ from, replyTo: fromEmail, to, subject, text, html, attachments });
     return;
   }
 
@@ -253,10 +312,12 @@ async function sendMagicLinkEmail({ to, name, actionUrl, logoUrl }) {
     user: String(process.env.SMTP_USER || '').trim(),
     pass: String(process.env.SMTP_PASS || '').replace(/\s+/g, ''),
     from,
+    fromEmail,
     to,
     subject,
     text,
-    html
+    html,
+    logoBase64
   });
 }
 

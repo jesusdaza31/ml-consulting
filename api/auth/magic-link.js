@@ -61,7 +61,7 @@ module.exports = async (req, res) => {
         .select('name')
         .eq('id', data.user.id)
         .single();
-      if (profile && profile.name && profile.name.trim()) {
+      if (profile && profile.name && profile.name.trim() && profile.name.trim().toLowerCase() !== 'usuario') {
         displayName = profile.name.trim();
       }
     }
