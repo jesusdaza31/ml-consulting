@@ -1693,6 +1693,9 @@ function renderTestimonials() {
 
       const initials = getInitialsShort(t.name);
       const dateStr = t.createdAt ? fmtDate(t.createdAt) : '—';
+      const sourceBadge = t.source === 'google'
+        ? '<span class="admin-t-badge" style="background:rgba(66,133,244,.12);color:#1a73e8;margin-left:6px;"><i class="fa-brands fa-google"></i> Google</span>'
+        : '<span class="admin-t-badge" style="background:rgba(17,44,61,.08);color:#475569;margin-left:6px;"><i class="fa-solid fa-globe"></i> Web</span>';
 
       return '<div class="admin-testimonial-card ' + escapeHtml(t.status) + '" data-id="' + escapeHtml(t.id) + '">' +
         '<div class="admin-t-head">' +
@@ -1704,7 +1707,7 @@ function renderTestimonials() {
             '</div>' +
           '</div>' +
           '<div style="text-align:right;">' +
-            statusBadge +
+            statusBadge + sourceBadge +
             '<div style="margin-top:6px;">' + renderStarsAdmin(t.rating) + '</div>' +
           '</div>' +
         '</div>' +
@@ -3592,6 +3595,29 @@ function bindEvents() {
   if ($('addTestimonialBtn')) {
     $('addTestimonialBtn').addEventListener('click', () => {
       openTestimonialModal(null);
+    });
+  }
+
+  if ($('syncGoogleReviewsBtn')) {
+    $('syncGoogleReviewsBtn').addEventListener('click', async () => {
+      const btn = $('syncGoogleReviewsBtn');
+      const origHtml = btn.innerHTML;
+      btn.disabled = true;
+      btn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i> Sincronizando…';
+      try {
+        const res = await api('/api/admin/testimonials/sync-google', { method: 'POST' });
+        if (res.ok) {
+          toast(res.data.message || 'Reseñas de Google sincronizadas.');
+          await loadTestimonials();
+        } else {
+          toast(res.data.error || 'No se pudo sincronizar con Google.', 'error');
+        }
+      } catch (err) {
+        toast('Error de conexión al sincronizar con Google.', 'error');
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = origHtml;
+      }
     });
   }
 

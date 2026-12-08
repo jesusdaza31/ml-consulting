@@ -466,11 +466,22 @@ CREATE TABLE IF NOT EXISTS testimonials (
   rating INTEGER NOT NULL DEFAULT 5 CHECK (rating >= 1 AND rating <= 5),
   status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'approved', 'rejected')),
   featured BOOLEAN NOT NULL DEFAULT true,
+  source TEXT NOT NULL DEFAULT 'website' CHECK (source IN ('website', 'google')),
+  external_id TEXT UNIQUE,
+  author_photo_url TEXT,
+  author_url TEXT,
   created_at TIMESTAMPTZ DEFAULT NOW(),
   updated_at TIMESTAMPTZ DEFAULT NOW()
 );
 
+-- Migración idempotente para tablas existentes
+ALTER TABLE testimonials ADD COLUMN IF NOT EXISTS source TEXT NOT NULL DEFAULT 'website';
+ALTER TABLE testimonials ADD COLUMN IF NOT EXISTS external_id TEXT UNIQUE;
+ALTER TABLE testimonials ADD COLUMN IF NOT EXISTS author_photo_url TEXT;
+ALTER TABLE testimonials ADD COLUMN IF NOT EXISTS author_url TEXT;
+
 CREATE INDEX IF NOT EXISTS idx_testimonials_status ON testimonials(status);
+CREATE INDEX IF NOT EXISTS idx_testimonials_source ON testimonials(source);
 CREATE INDEX IF NOT EXISTS idx_testimonials_created_at ON testimonials(created_at DESC);
 
 ALTER TABLE testimonials ENABLE ROW LEVEL SECURITY;

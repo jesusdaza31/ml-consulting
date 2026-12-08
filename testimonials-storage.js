@@ -114,6 +114,23 @@ function writeLocalTestimonials(items) {
   fs.renameSync(tmp, TESTIMONIALS_FILE);
 }
 
+function mapTestimonialRow(item) {
+  return {
+    id: item.id,
+    name: item.name,
+    service: item.service,
+    content: item.content,
+    rating: item.rating || 5,
+    status: item.status,
+    featured: item.featured ?? true,
+    source: item.source || 'website',
+    externalId: item.external_id || item.externalId || null,
+    authorPhotoUrl: item.author_photo_url || item.authorPhotoUrl || null,
+    authorUrl: item.author_url || item.authorUrl || null,
+    createdAt: item.created_at || item.createdAt
+  };
+}
+
 // Obtener solo testimonios aprobados (para el portal público)
 async function getApprovedTestimonials() {
   if (supabaseAdmin) {
@@ -124,16 +141,7 @@ async function getApprovedTestimonials() {
         .eq('status', 'approved')
         .order('created_at', { ascending: false });
       if (!error && Array.isArray(data) && data.length > 0) {
-        return data.map(item => ({
-          id: item.id,
-          name: item.name,
-          service: item.service,
-          content: item.content,
-          rating: item.rating || 5,
-          status: item.status,
-          featured: item.featured ?? true,
-          createdAt: item.created_at || item.createdAt
-        }));
+        return data.map(mapTestimonialRow);
       }
     } catch (e) {
       // Usar fallback
@@ -141,7 +149,7 @@ async function getApprovedTestimonials() {
   }
 
   const all = readLocalTestimonials();
-  return all.filter(t => t.status === 'approved');
+  return all.filter(t => t.status === 'approved').map(mapTestimonialRow);
 }
 
 // Obtener todos los testimonios (para el panel de administración)
@@ -153,27 +161,29 @@ async function getAllTestimonials() {
         .select('*')
         .order('created_at', { ascending: false });
       if (!error && Array.isArray(data) && data.length > 0) {
-        return data.map(item => ({
-          id: item.id,
-          name: item.name,
-          service: item.service,
-          content: item.content,
-          rating: item.rating || 5,
-          status: item.status,
-          featured: item.featured ?? true,
-          createdAt: item.created_at || item.createdAt
-        }));
+        return data.map(mapTestimonialRow);
       }
     } catch (e) {
       // Usar fallback
     }
   }
 
-  return readLocalTestimonials();
+  return readLocalTestimonials().map(mapTestimonialRow);
 }
 
 // Crear testimonio (inicialmente 'pending' por defecto)
-async function createTestimonial({ name, service, content, rating = 5, status = 'pending', featured = false }) {
+async function createTestimonial({
+  name,
+  service,
+  content,
+  rating = 5,
+  status = 'pending',
+  featured = false,
+  source = 'website',
+  externalId = null,
+  authorPhotoUrl = null,
+  authorUrl = null
+}) {
   const cleanName = String(name || '').trim();
   const cleanService = String(service || '').trim();
   const cleanContent = String(content || '').trim();
@@ -194,6 +204,10 @@ async function createTestimonial({ name, service, content, rating = 5, status = 
     rating: numRating,
     status: status || 'pending',
     featured: !!featured,
+    source: source || 'website',
+    externalId: externalId || null,
+    authorPhotoUrl: authorPhotoUrl || null,
+    authorUrl: authorUrl || null,
     createdAt: now
   };
 
@@ -209,6 +223,10 @@ async function createTestimonial({ name, service, content, rating = 5, status = 
           rating: numRating,
           status: newRecord.status,
           featured: newRecord.featured,
+          source: newRecord.source,
+          external_id: newRecord.externalId,
+          author_photo_url: newRecord.authorPhotoUrl,
+          author_url: newRecord.authorUrl,
           created_at: now
         }])
         .select()
@@ -290,10 +308,111 @@ async function deleteTestimonial(id) {
   return true;
 }
 
+// Sincronizar reseñas importadas desde Google sin duplicar por externalId
+async function upsertGoogleTestimonials(reviews = []) {
+  if (!Array.isArray(reviews) || reviews.length === 0) {
+    return { added: 0, updated: 0, total: 0 };
+  }
+
+  let added = 0;
+  let updated = 0;
+  const local = readLocalTestimonials();
+
+  for (const r of reviews) {
+    if (!r || !r.externalId || !r.content) continue;
+
+    let handledInSupabase = false;
+    if (supabaseAdmin) {
+      try {
+        const { data: existing } = await supabaseAdmin
+          .from('testimonials')
+          .select('id')
+          .eq('external_id', r.externalId)
+          .maybeSingle();
+
+        if (existing && existing.id) {
+          const { error: updErr } = await supabaseAdmin
+            .from('testimonials')
+            .update({
+              name: r.name,
+              content: r.content,
+              rating: r.rating,
+              author_photo_url: r.authorPhotoUrl || null,
+              author_url: r.authorUrl || null,
+              updated_at: new Date().toISOString()
+            })
+            .eq('id', existing.id);
+          if (!updErr) {
+            updated++;
+            handledInSupabase = true;
+          }
+        } else {
+          const newId = crypto.randomUUID ? crypto.randomUUID() : ('g_' + Date.now());
+          const { error: insErr } = await supabaseAdmin
+            .from('testimonials')
+            .insert([{
+              id: newId,
+              name: r.name,
+              service: r.service || 'Reseña de Google',
+              content: r.content,
+              rating: r.rating || 5,
+              status: 'approved',
+              featured: true,
+              source: 'google',
+              external_id: r.externalId,
+              author_photo_url: r.authorPhotoUrl || null,
+              author_url: r.authorUrl || null,
+              created_at: r.createdAt || new Date().toISOString()
+            }]);
+          if (!insErr) {
+            added++;
+            handledInSupabase = true;
+          }
+        }
+      } catch (e) {
+        // Si falla Supabase, continuar con fallback local
+      }
+    }
+
+    const localIdx = local.findIndex(item => item.externalId === r.externalId);
+    if (localIdx !== -1) {
+      local[localIdx] = {
+        ...local[localIdx],
+        name: r.name,
+        content: r.content,
+        rating: r.rating,
+        authorPhotoUrl: r.authorPhotoUrl || null,
+        authorUrl: r.authorUrl || null
+      };
+      if (!handledInSupabase) updated++;
+    } else {
+      local.unshift({
+        id: crypto.randomUUID ? crypto.randomUUID() : ('g_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6)),
+        name: r.name,
+        service: r.service || 'Reseña de Google',
+        content: r.content,
+        rating: r.rating || 5,
+        status: 'approved',
+        featured: true,
+        source: 'google',
+        externalId: r.externalId,
+        authorPhotoUrl: r.authorPhotoUrl || null,
+        authorUrl: r.authorUrl || null,
+        createdAt: r.createdAt || new Date().toISOString()
+      });
+      if (!handledInSupabase) added++;
+    }
+  }
+
+  writeLocalTestimonials(local);
+  return { added, updated, total: reviews.length };
+}
+
 module.exports = {
   getApprovedTestimonials,
   getAllTestimonials,
   createTestimonial,
   updateTestimonial,
-  deleteTestimonial
+  deleteTestimonial,
+  upsertGoogleTestimonials
 };

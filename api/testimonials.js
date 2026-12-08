@@ -6,6 +6,7 @@
 ============================================= */
 
 const storage = require('../testimonials-storage');
+const googleReviews = require('../google-reviews');
 
 module.exports = async (req, res) => {
   // CORS headers
@@ -19,8 +20,19 @@ module.exports = async (req, res) => {
 
   if (req.method === 'GET') {
     try {
+      let googleSummary = googleReviews.getGoogleSummary();
+      try {
+        const gRes = await googleReviews.fetchGooglePlaceReviews({ force: false });
+        googleSummary = gRes.summary;
+        if (gRes.configured && !gRes.fromCache && gRes.reviews.length > 0) {
+          await storage.upsertGoogleTestimonials(gRes.reviews);
+        }
+      } catch (googleErr) {
+        console.warn('[testimonials] Google sync warning:', googleErr.message);
+      }
+
       const testimonials = await storage.getApprovedTestimonials();
-      return res.status(200).json({ ok: true, testimonials });
+      return res.status(200).json({ ok: true, testimonials, googleSummary });
     } catch (err) {
       console.error('[testimonials] GET error:', err);
       return res.status(500).json({ ok: false, error: 'Error al obtener testimonios.' });

@@ -36,6 +36,7 @@ const courses = require('./courses');
 const videos = require('./videos');
 const payments = require('./payments');
 const testimonialsStorage = require('./testimonials-storage');
+const googleReviews = require('./google-reviews');
 
 // Supabase (opcional, para autenticación con token Bearer)
 let supabase = null;
@@ -499,8 +500,19 @@ app.delete('/api/admin/payments/:id', requireAdmin, (req, res) => {
 /* ---------- Testimonios (Público + Admin) ---------- */
 app.get('/api/testimonials', async (req, res) => {
   try {
+    let googleSummary = googleReviews.getGoogleSummary();
+    try {
+      const gRes = await googleReviews.fetchGooglePlaceReviews({ force: false });
+      googleSummary = gRes.summary;
+      if (gRes.configured && !gRes.fromCache && gRes.reviews.length > 0) {
+        await testimonialsStorage.upsertGoogleTestimonials(gRes.reviews);
+      }
+    } catch (googleErr) {
+      console.warn('[testimonials] Google sync warning:', googleErr.message);
+    }
+
     const list = await testimonialsStorage.getApprovedTestimonials();
-    res.json({ ok: true, testimonials: list });
+    res.json({ ok: true, testimonials: list, googleSummary });
   } catch (e) {
     res.status(500).json({ ok: false, error: e.message });
   }
@@ -563,6 +575,28 @@ app.post('/api/admin/testimonials', requireAdmin, async (req, res) => {
       featured
     });
     res.status(201).json({ ok: true, testimonial: item });
+  } catch (e) {
+    res.status(500).json({ ok: false, error: e.message });
+  }
+});
+
+app.post('/api/admin/testimonials/sync-google', requireAdmin, async (req, res) => {
+  try {
+    const result = await googleReviews.fetchGooglePlaceReviews({ force: true });
+    if (!result.configured) {
+      return res.status(400).json({
+        ok: false,
+        error: 'Google Places API no está configurado. Define GOOGLE_PLACES_API_KEY y GOOGLE_PLACE_ID en .env.',
+        summary: result.summary
+      });
+    }
+    const syncStats = await testimonialsStorage.upsertGoogleTestimonials(result.reviews);
+    res.json({
+      ok: true,
+      message: `Sincronización completada: ${syncStats.added} nuevas, ${syncStats.updated} actualizadas.`,
+      sync: syncStats,
+      summary: result.summary
+    });
   } catch (e) {
     res.status(500).json({ ok: false, error: e.message });
   }

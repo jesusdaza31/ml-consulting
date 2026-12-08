@@ -27,6 +27,7 @@ const handleContenidoLayout = require('./admin/courses/[id]/contenido/[contenido
 const handleContenidoFile = require('./admin/contenido/[id]/file');
 const handleTestimonialsIndex = require('./admin/testimonials/index');
 const handleTestimonialsById = require('./admin/testimonials/[id]');
+const handleTestimonialsSyncGoogle = require('./admin/testimonials/sync-google');
 
 module.exports = async (req, res) => {
   const url = new URL(req.url, 'http://localhost');
@@ -128,6 +129,7 @@ module.exports = async (req, res) => {
 
   // Testimonials
   if (path === '/testimonials') return handleTestimonialsIndex(req, res);
+  if (path === '/testimonials/sync-google') return handleTestimonialsSyncGoogle(req, res);
   if ((m = path.match(/^\/testimonials\/([^/]+)$/))) {
     req.query = req.query || {};
     req.query.id = m[1];

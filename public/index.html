@@ -648,10 +648,15 @@
                     La tranquilidad de nuestros clientes es nuestra mejor carta de presentación.
                 </p>
 
+                <div class="google-rating-pill" id="googleRatingSummary" hidden></div>
+
                 <div class="testimonials-cta-wrap">
                     <button type="button" class="btn btn-testimonial-trigger" id="openTestimonialModalBtn">
                         <i class="fa-solid fa-pen-nib"></i> Compartir mi experiencia
                     </button>
+                    <a href="https://share.google/4KZn5J8nzcc12GV5r" target="_blank" rel="noopener noreferrer" class="btn btn-google-review" id="googleReviewExternalLink">
+                        <i class="fa-brands fa-google"></i> Dejar reseña en Google
+                    </a>
                 </div>
 
             </div>
@@ -1178,8 +1183,14 @@
             <div class="testimonial-success-state" id="testimonialSuccessState" hidden>
                 <div class="success-icon"><i class="fa-solid fa-circle-check"></i></div>
                 <h4>¡Muchas gracias por tu testimonio!</h4>
-                <p>Apreciamos enormemente tu tiempo y confianza. Tu opinión ha sido recibida con éxito.</p>
-                <button type="button" class="btn btn-primary" id="closeSuccessBtn">Entendido</button>
+                <p>Apreciamos enormemente tu tiempo y confianza. Tu opinión ha sido recibida con éxito. Si deseas, también puedes publicarla directamente en nuestro perfil de Google:</p>
+                <div class="success-actions">
+                    <button type="button" class="btn btn-google-review" id="copyAndReviewGoogleBtn">
+                        <i class="fa-brands fa-google"></i> Copiar comentario y publicar en Google
+                    </button>
+                    <button type="button" class="btn btn-primary" id="closeSuccessBtn">Entendido</button>
+                </div>
+                <small class="copy-google-feedback" id="copyGoogleFeedback" hidden></small>
             </div>
         </div>
     </div>

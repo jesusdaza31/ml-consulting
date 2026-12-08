@@ -492,23 +492,59 @@ function initTestimonials() {
     setupSlider();
     window.addEventListener("resize", setupSlider);
 
+    let googleWriteReviewUrl = "https://share.google/4KZn5J8nzcc12GV5r";
+    window.__mlGoogleReviewUrl = googleWriteReviewUrl;
+
     // Consultar testimonios aprobados del backend para sincronizar
     fetch("/api/testimonials")
         .then(res => res.ok ? res.json() : null)
         .then(data => {
+            if (data && data.googleSummary) {
+                const gs = data.googleSummary;
+                if (gs.writeReviewUrl) {
+                    googleWriteReviewUrl = gs.writeReviewUrl;
+                    window.__mlGoogleReviewUrl = gs.writeReviewUrl;
+                    const extLink = document.getElementById("googleReviewExternalLink");
+                    if (extLink) extLink.href = gs.writeReviewUrl;
+                }
+                const summaryEl = document.getElementById("googleRatingSummary");
+                if (summaryEl && typeof gs.rating === "number") {
+                    const countText = typeof gs.userRatingCount === "number"
+                        ? ` · ${gs.userRatingCount} reseñas en Google`
+                        : " en Google";
+                    summaryEl.innerHTML = `
+                        <i class="fa-brands fa-google"></i>
+                        <strong>${gs.rating.toFixed(1)}</strong>
+                        <span class="google-pill-stars">${renderStarsHtml(Math.round(gs.rating))}</span>
+                        <span>${escapeHtml(countText)}</span>
+                    `;
+                    summaryEl.hidden = false;
+                }
+            }
+
             if (data && data.ok && Array.isArray(data.testimonials) && data.testimonials.length > 0) {
                 // Reconstruir el track con los testimonios aprobados actualizados
                 track.innerHTML = "";
                 data.testimonials.forEach(t => {
                     const slide = document.createElement("div");
                     slide.className = "slide";
+                    const isGoogle = t.source === "google";
+                    const avatarHtml = t.authorPhotoUrl
+                        ? `<img class="author-avatar" src="${escapeHtml(t.authorPhotoUrl)}" alt="${escapeHtml(t.name)}" referrerpolicy="no-referrer" loading="lazy">`
+                        : `<span class="author-initial">${escapeHtml(getInitials(t.name))}</span>`;
+                    const badgeHtml = isGoogle
+                        ? `<span class="google-source-badge"><i class="fa-brands fa-google"></i> Reseña de Google</span>`
+                        : "";
                     slide.innerHTML = `
-                        <div class="slide-stars">
-                            ${renderStarsHtml(t.rating)}
+                        <div class="slide-top-meta">
+                            <div class="slide-stars">
+                                ${renderStarsHtml(t.rating)}
+                            </div>
+                            ${badgeHtml}
                         </div>
                         <p>${escapeHtml(t.content)}</p>
                         <div class="slide-author">
-                            <span class="author-initial">${escapeHtml(getInitials(t.name))}</span>
+                            ${avatarHtml}
                             <div>
                                 <strong>${escapeHtml(t.name)}</strong>
                                 <small>${escapeHtml(t.service)}</small>
@@ -596,6 +632,9 @@ function initTestimonialModalAndForm() {
     const closeSuccessBtn = document.getElementById("closeSuccessBtn");
     const form = document.getElementById("testimonialForm");
     const successState = document.getElementById("testimonialSuccessState");
+    const copyAndReviewGoogleBtn = document.getElementById("copyAndReviewGoogleBtn");
+    const copyGoogleFeedback = document.getElementById("copyGoogleFeedback");
+    let lastSubmittedContent = "";
     const contentTextarea = document.getElementById("testimonialContent");
     const charCount = document.getElementById("charCount");
     const alertBox = document.getElementById("testimonialAlert");
@@ -728,6 +767,7 @@ function initTestimonialModalAndForm() {
                     throw new Error(result.error || "No pudimos enviar tu testimonio. Por favor intenta de nuevo.");
                 }
 
+                lastSubmittedContent = content;
                 form.reset();
                 resetCustomSelect();
                 if (charCount) charCount.textContent = "0 / 600";
@@ -738,6 +778,7 @@ function initTestimonialModalAndForm() {
                     if (ratingLabel) ratingLabel.textContent = ratingDescriptions[5];
                 }
 
+                if (copyGoogleFeedback) copyGoogleFeedback.hidden = true;
                 form.hidden = true;
                 if (successState) successState.hidden = false;
             } catch (err) {
@@ -747,6 +788,24 @@ function initTestimonialModalAndForm() {
                 if (btnText) btnText.hidden = false;
                 if (btnSpinner) btnSpinner.hidden = true;
             }
+        });
+    }
+
+    if (copyAndReviewGoogleBtn) {
+        copyAndReviewGoogleBtn.addEventListener("click", async () => {
+            const targetUrl = window.__mlGoogleReviewUrl || "https://share.google/4KZn5J8nzcc12GV5r";
+            if (lastSubmittedContent && navigator.clipboard && navigator.clipboard.writeText) {
+                try {
+                    await navigator.clipboard.writeText(lastSubmittedContent);
+                    if (copyGoogleFeedback) {
+                        copyGoogleFeedback.textContent = "¡Comentario copiado! Pega el texto en la ventana de Google Reseñas.";
+                        copyGoogleFeedback.hidden = false;
+                    }
+                } catch (e) {
+                    // Ignorar si el navegador bloquea el portapapeles
+                }
+            }
+            window.open(targetUrl, "_blank", "noopener,noreferrer");
         });
     }
 
