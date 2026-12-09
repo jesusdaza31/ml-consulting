@@ -1874,6 +1874,7 @@ function openTestimonialModal(item) {
 
 function openModal(html) {
   $('modalBody').innerHTML = html;
+  enhanceAllSelects($('modalBody'));
   $('adminModal').hidden = false;
   document.body.style.overflow = 'hidden';
 }
@@ -3708,7 +3709,241 @@ async function logout() {
   window.location.href = '/login.html';
 }
 
+/* ---------- Custom Select (Mejora progresiva) ---------- */
+
+let customSelectCounter = 0;
+let customSelectGlobalsBound = false;
+
+function closeAllCustomSelects(exceptWrap) {
+  document.querySelectorAll('.admin-select-wrap.is-open').forEach(wrap => {
+    if (exceptWrap && wrap === exceptWrap) return;
+    wrap.classList.remove('is-open');
+    const trigger = wrap.querySelector('.admin-select-trigger');
+    if (trigger) trigger.setAttribute('aria-expanded', 'false');
+    wrap.querySelectorAll('.admin-select-option.is-focused').forEach(o => o.classList.remove('is-focused'));
+  });
+}
+
+function bindCustomSelectGlobals() {
+  if (customSelectGlobalsBound) return;
+  customSelectGlobalsBound = true;
+
+  document.addEventListener('click', e => {
+    if (!e.target.closest('.admin-select-wrap')) {
+      closeAllCustomSelects();
+    }
+  });
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') {
+      const openWrap = document.querySelector('.admin-select-wrap.is-open');
+      if (openWrap) {
+        closeAllCustomSelects();
+        const trigger = openWrap.querySelector('.admin-select-trigger');
+        if (trigger) trigger.focus();
+      }
+    }
+  });
+}
+
+function enhanceSelect(selectEl) {
+  if (!selectEl || selectEl.multiple || selectEl.dataset.enhanced === '1') return;
+  selectEl.dataset.enhanced = '1';
+  bindCustomSelectGlobals();
+
+  const id = 'adminSelectMenu_' + (++customSelectCounter);
+  const wrap = document.createElement('div');
+  wrap.className = 'admin-select-wrap';
+  if (selectEl.style.minWidth) wrap.style.minWidth = selectEl.style.minWidth;
+  if (selectEl.style.maxWidth) wrap.style.maxWidth = selectEl.style.maxWidth;
+  if (selectEl.style.width && selectEl.style.width !== 'auto') wrap.style.width = selectEl.style.width;
+
+  selectEl.parentNode.insertBefore(wrap, selectEl);
+  wrap.appendChild(selectEl);
+  selectEl.classList.add('admin-select-native');
+  selectEl.tabIndex = -1;
+  selectEl.setAttribute('aria-hidden', 'true');
+
+  const trigger = document.createElement('button');
+  trigger.type = 'button';
+  trigger.className = 'admin-select-trigger';
+  trigger.setAttribute('role', 'combobox');
+  trigger.setAttribute('aria-haspopup', 'listbox');
+  trigger.setAttribute('aria-expanded', 'false');
+  trigger.setAttribute('aria-controls', id);
+  if (selectEl.getAttribute('aria-label')) {
+    trigger.setAttribute('aria-label', selectEl.getAttribute('aria-label'));
+  }
+
+  const valueSpan = document.createElement('span');
+  valueSpan.className = 'admin-select-value';
+  const caret = document.createElement('i');
+  caret.className = 'fa-solid fa-chevron-down admin-select-caret';
+  caret.setAttribute('aria-hidden', 'true');
+  trigger.appendChild(valueSpan);
+  trigger.appendChild(caret);
+
+  const menu = document.createElement('div');
+  menu.id = id;
+  menu.className = 'admin-select-menu';
+  menu.setAttribute('role', 'listbox');
+
+  wrap.appendChild(trigger);
+  wrap.appendChild(menu);
+
+  let focusedIdx = -1;
+
+  function getOptionButtons() {
+    return Array.from(menu.querySelectorAll('.admin-select-option'));
+  }
+
+  function setFocused(idx) {
+    const btns = getOptionButtons();
+    btns.forEach(b => b.classList.remove('is-focused'));
+    if (idx >= 0 && idx < btns.length) {
+      focusedIdx = idx;
+      btns[idx].classList.add('is-focused');
+      btns[idx].scrollIntoView({ block: 'nearest' });
+    } else {
+      focusedIdx = -1;
+    }
+  }
+
+  function syncFromNative() {
+    const selectedOpt = selectEl.options[selectEl.selectedIndex] || selectEl.options[0];
+    valueSpan.textContent = selectedOpt ? selectedOpt.textContent : '';
+    getOptionButtons().forEach(btn => {
+      const isSel = btn.dataset.value === selectEl.value;
+      btn.classList.toggle('is-selected', isSel);
+      btn.setAttribute('aria-selected', isSel ? 'true' : 'false');
+    });
+  }
+
+  function buildOptions() {
+    menu.innerHTML = '';
+    Array.from(selectEl.options).forEach(opt => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'admin-select-option';
+      btn.setAttribute('role', 'option');
+      btn.dataset.value = opt.value;
+      if (opt.disabled) btn.disabled = true;
+
+      const label = document.createElement('span');
+      label.textContent = opt.textContent;
+      const check = document.createElement('i');
+      check.className = 'fa-solid fa-check admin-select-check';
+      check.setAttribute('aria-hidden', 'true');
+
+      btn.appendChild(label);
+      btn.appendChild(check);
+      btn.addEventListener('click', e => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (opt.disabled) return;
+        selectOption(opt.value);
+      });
+      menu.appendChild(btn);
+    });
+    syncFromNative();
+  }
+
+  function selectOption(val) {
+    const changed = selectEl.value !== val;
+    selectEl.value = val;
+    syncFromNative();
+    closeMenu(true);
+    if (changed) {
+      selectEl.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+  }
+
+  function openMenu() {
+    closeAllCustomSelects(wrap);
+    const rect = wrap.getBoundingClientRect();
+    const spaceBelow = window.innerHeight - rect.bottom;
+    const spaceAbove = rect.top;
+    wrap.classList.toggle('open-up', spaceBelow < 240 && spaceAbove > spaceBelow);
+    wrap.classList.remove('align-right');
+
+    wrap.classList.add('is-open');
+    trigger.setAttribute('aria-expanded', 'true');
+
+    const menuRect = menu.getBoundingClientRect();
+    if (menuRect.right > window.innerWidth - 12) {
+      wrap.classList.add('align-right');
+    }
+
+    const btns = getOptionButtons();
+    const selIdx = btns.findIndex(b => b.classList.contains('is-selected') && !b.disabled);
+    setFocused(selIdx >= 0 ? selIdx : btns.findIndex(b => !b.disabled));
+  }
+
+  function closeMenu(returnFocus) {
+    wrap.classList.remove('is-open');
+    trigger.setAttribute('aria-expanded', 'false');
+    setFocused(-1);
+    if (returnFocus) trigger.focus();
+  }
+
+  function moveFocus(delta) {
+    const btns = getOptionButtons();
+    if (!btns.length) return;
+    let next = focusedIdx;
+    for (let i = 0; i < btns.length; i++) {
+      next = (next + delta + btns.length) % btns.length;
+      if (!btns[next].disabled) {
+        setFocused(next);
+        break;
+      }
+    }
+  }
+
+  trigger.addEventListener('click', e => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (wrap.classList.contains('is-open')) closeMenu(false);
+    else openMenu();
+  });
+
+  trigger.addEventListener('keydown', e => {
+    const isOpen = wrap.classList.contains('is-open');
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      if (!isOpen) openMenu();
+      else moveFocus(1);
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      if (!isOpen) openMenu();
+      else moveFocus(-1);
+    } else if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      if (!isOpen) {
+        openMenu();
+      } else {
+        const btns = getOptionButtons();
+        if (focusedIdx >= 0 && btns[focusedIdx] && !btns[focusedIdx].disabled) {
+          selectOption(btns[focusedIdx].dataset.value);
+        } else {
+          closeMenu(true);
+        }
+      }
+    } else if (e.key === 'Tab' && isOpen) {
+      closeMenu(false);
+    }
+  });
+
+  selectEl.addEventListener('change', syncFromNative);
+  buildOptions();
+}
+
+function enhanceAllSelects(root) {
+  const scope = root || document;
+  scope.querySelectorAll('select').forEach(enhanceSelect);
+}
+
 /* ---------- Init ---------- */
 
 bindEvents();
+enhanceAllSelects(document);
 initSession();
