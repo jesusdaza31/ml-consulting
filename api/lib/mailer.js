@@ -9,7 +9,7 @@ try {
   nodemailer = null;
 }
 
-const DEFAULT_PUBLIC_LOGO = 'https://ml-consulting-ashen.vercel.app/assets/logo.png';
+const DEFAULT_PUBLIC_LOGO = 'https://mlconsultingserv.com/assets/logo.png';
 
 function wrapBase64(b64) {
   return String(b64 || '').replace(/.{1,76}/g, '$&\r\n').trimEnd();
