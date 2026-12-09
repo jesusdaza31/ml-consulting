@@ -3591,8 +3591,7 @@ textarea:focus-visible{
 
 .admin-t-head {
     display: flex;
-    justify-content: space-between;
-    align-items: flex-start;
+    flex-direction: column;
     gap: 12px;
     margin-bottom: 14px;
 }
@@ -3601,6 +3600,12 @@ textarea:focus-visible{
     display: flex;
     align-items: center;
     gap: 12px;
+    min-width: 0;
+}
+
+.admin-t-user-info {
+    min-width: 0;
+    flex: 1;
 }
 
 .admin-t-avatar {
@@ -3630,17 +3635,32 @@ textarea:focus-visible{
 .admin-t-service {
     display: inline-flex;
     align-items: center;
-    gap: 5px;
+    gap: 6px;
     font-size: .8rem;
     color: var(--text-light);
     margin-top: 3px;
+    line-height: 1.3;
+}
+
+.admin-t-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
 }
 
 .admin-t-badges {
     display: flex;
     flex-wrap: wrap;
-    justify-content: flex-end;
+    align-items: center;
     gap: 6px;
+}
+
+.admin-t-stars {
+    display: inline-flex;
+    align-items: center;
+    flex-shrink: 0;
 }
 
 .admin-t-badge {
@@ -3656,21 +3676,27 @@ textarea:focus-visible{
 }
 
 .admin-t-badge.approved {
-    background: #ecfdf5;
-    color: #065f46;
-    border: 1px solid #a7f3d0;
+    background: rgba(200, 167, 107, .18);
+    color: var(--primary-deep, #3F1220);
+    border: 1px solid rgba(200, 167, 107, .42);
+}
+
+.admin-t-badge.source {
+    background: rgba(106, 32, 53, .08);
+    color: var(--primary, #6A2035);
+    border: 1px solid rgba(106, 32, 53, .18);
 }
 
 .admin-t-badge.pending {
-    background: #fffbeb;
-    color: #92400e;
-    border: 1px solid #fde68a;
+    background: rgba(200, 167, 107, .1);
+    color: var(--gold-deep, #8A6D3B);
+    border: 1px solid rgba(200, 167, 107, .3);
 }
 
 .admin-t-badge.rejected {
-    background: #f1f5f9;
-    color: #475569;
-    border: 1px solid #cbd5e1;
+    background: rgba(63, 18, 32, .05);
+    color: var(--text-light);
+    border: 1px solid rgba(63, 18, 32, .12);
 }
 
 .admin-t-quote {

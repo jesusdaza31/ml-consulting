@@ -1803,21 +1803,21 @@ function renderTestimonials() {
       const initials = getInitialsShort(t.name);
       const dateStr = t.createdAt ? fmtDate(t.createdAt) : '—';
       const sourceBadge = t.source === 'google'
-        ? '<span class="admin-t-badge" style="background:rgba(66,133,244,.12);color:#1a73e8;"><i class="fa-brands fa-google"></i> Google</span>'
-        : '<span class="admin-t-badge" style="background:rgba(17,44,61,.08);color:#475569;"><i class="fa-solid fa-globe"></i> Web</span>';
+        ? '<span class="admin-t-badge source"><i class="fa-brands fa-google"></i> Google</span>'
+        : '<span class="admin-t-badge source"><i class="fa-solid fa-globe"></i> Web</span>';
 
       return '<div class="admin-testimonial-card ' + escapeHtml(t.status) + '" data-id="' + escapeHtml(t.id) + '">' +
         '<div class="admin-t-head">' +
           '<div class="admin-t-user">' +
             '<div class="admin-t-avatar">' + escapeHtml(initials) + '</div>' +
-            '<div>' +
+            '<div class="admin-t-user-info">' +
               '<strong>' + escapeHtml(t.name) + '</strong>' +
               '<small class="admin-t-service"><i class="fa-solid fa-tag"></i> ' + escapeHtml(t.service) + '</small>' +
             '</div>' +
           '</div>' +
-          '<div style="text-align:right;">' +
+          '<div class="admin-t-meta">' +
             '<div class="admin-t-badges">' + statusBadge + sourceBadge + '</div>' +
-            '<div style="margin-top:6px;">' + renderStarsAdmin(t.rating) + '</div>' +
+            '<div class="admin-t-stars">' + renderStarsAdmin(t.rating) + '</div>' +
           '</div>' +
         '</div>' +
         '<blockquote class="admin-t-quote">“' + escapeHtml(t.content) + '”</blockquote>' +
