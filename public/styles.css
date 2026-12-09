@@ -3133,9 +3133,16 @@ footer::before{
 
     .nav-cta{
         width:100%;
+        justify-content:center;
+        text-align:center;
         background:var(--gold-gradient);
         color:var(--primary-deep);
         box-shadow:none;
+        font-size:.92rem;
+        line-height:1.2;
+        padding:13px 18px;
+        min-height:48px;
+        box-sizing:border-box;
     }
 
     .nav-cta::after{
@@ -3147,16 +3154,24 @@ footer::before{
     }
 
     .nav-auth.visible{
+        width:100%;
         flex-direction:column;
-        align-items:flex-start;
-        gap:16px;
+        align-items:stretch;
+        gap:14px;
     }
 
     .nav-auth .auth-link{
+        width:100%;
+        justify-content:center;
+        text-align:center;
         border-color:rgba(255,255,255,.45);
         color:rgba(255,255,255,.92);
-        font-size:1.05rem;
-        padding:9px 20px;
+        font-size:.92rem;
+        line-height:1.2;
+        padding:13px 18px;
+        min-height:48px;
+        box-sizing:border-box;
+        white-space:normal;
     }
 
     .nav-auth .auth-link:hover{
@@ -3691,7 +3706,14 @@ footer::before{
 
     .nav{
         padding:92px 26px 40px;
-        gap:34px;
+        gap:24px;
+    }
+
+    .nav-cta,
+    .nav-auth .auth-link{
+        font-size:.88rem;
+        padding:12px 14px;
+        min-height:46px;
     }
 
     .menu{

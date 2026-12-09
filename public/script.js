@@ -1622,13 +1622,21 @@ function initHolidayAudio() {
         }
     };
 
+    let lastW = 0;
+    let lastH = 0;
+    let lastDpr = 0;
+
     const resizeCanvas = () => {
         const w = window.innerWidth;
         const h = window.innerHeight;
         if (w === 0 || h === 0) return;
         const dpr = Math.min(window.devicePixelRatio || 1, 2);
-        canvas.width = w * dpr;
-        canvas.height = h * dpr;
+        if (w === lastW && h === lastH && dpr === lastDpr) return;
+        lastW = w;
+        lastH = h;
+        lastDpr = dpr;
+        canvas.width = Math.floor(w * dpr);
+        canvas.height = Math.floor(h * dpr);
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     };
 
@@ -1671,24 +1679,37 @@ function initHolidayAudio() {
         });
         if (!activeTree) return null;
 
-        const starAnchor = activeTree.querySelector("[data-tree-star-anchor]");
-        if (!starAnchor) return null;
-
+        const svgEl = activeTree.querySelector("svg");
+        const treeRect = (svgEl || activeTree).getBoundingClientRect();
         const logoRect = logoEl.getBoundingClientRect();
-        const starRect = starAnchor.getBoundingClientRect();
-        if (logoRect.width === 0 || starRect.width === 0) return null;
+        if (logoRect.width === 0 || treeRect.width === 0 || treeRect.height === 0) {
+            return null;
+        }
+
+        const starAnchor = activeTree.querySelector("[data-tree-star-anchor]");
+        const starRect = starAnchor ? starAnchor.getBoundingClientRect() : null;
 
         const start = {
             x: logoRect.left + logoRect.width / 2,
             y: logoRect.top + logoRect.height / 2,
         };
-        const end = {
-            x: starRect.left + starRect.width / 2,
-            y: starRect.top + starRect.height / 2,
-        };
+        const end =
+            starRect && starRect.width > 0 && starRect.height > 0
+                ? {
+                      x: starRect.left + starRect.width / 2,
+                      y: starRect.top + starRect.height / 2,
+                  }
+                : {
+                      x: treeRect.left + treeRect.width * (90 / 180),
+                      y: treeRect.top + treeRect.height * (27 / 230),
+                  };
 
         // Si el árbol está fuera del área visible del viewport, esperar antes de lanzar
-        if (end.y < start.y || end.y > window.innerHeight + 60) {
+        if (
+            end.y <= start.y + 20 ||
+            treeRect.bottom <= 0 ||
+            treeRect.top > window.innerHeight + 220
+        ) {
             return null;
         }
 
@@ -1923,5 +1944,35 @@ function initHolidayAudio() {
     };
 
     window.addEventListener("resize", resizeCanvas);
-    timers.push(window.setTimeout(runCycle, 450));
+
+    const startAfterPreloader = () => {
+        const preloader = document.getElementById("preloader");
+        if (!preloader || preloader.classList.contains("loaded")) {
+            timers.push(window.setTimeout(runCycle, 350));
+            return;
+        }
+
+        let started = false;
+        const launch = () => {
+            if (started) return;
+            started = true;
+            observer.disconnect();
+            timers.push(window.setTimeout(runCycle, 350));
+        };
+
+        const observer = new MutationObserver(() => {
+            if (!document.body.contains(preloader) || preloader.classList.contains("loaded")) {
+                launch();
+            }
+        });
+        observer.observe(preloader, { attributes: true, attributeFilter: ["class"] });
+        observer.observe(document.body, { childList: true });
+        timers.push(window.setTimeout(launch, 2600));
+    };
+
+    if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", startAfterPreloader, { once: true });
+    } else {
+        startAfterPreloader();
+    }
 })();
