@@ -1,5 +1,6 @@
 const handleDashboard = require('./admin/dashboard');
 const handleUsers = require('./admin/users');
+const handleUserById = require('./admin/users/[id]');
 const handlePresignDocument = require('./admin/documents/presign');
 const handleConfirmDocument = require('./admin/documents/confirm');
 const handleVideosIndex = require('./admin/videos/index');
@@ -44,6 +45,11 @@ module.exports = async (req, res) => {
 
   // Users
   if (path === '/users') return handleUsers(req, res);
+  if (path.match(/^\/users\/[^/]+$/)) {
+    req.query = req.query || {};
+    req.query.id = path.split('/')[2];
+    return handleUserById(req, res);
+  }
 
   // Documents
   if (path === '/documents/presign') return handlePresignDocument(req, res);

@@ -29,6 +29,7 @@ module.exports = async (req, res) => {
         id: p.id,
         name: p.name,
         email: p.id === req.user.id ? req.user.email : '',
+        phone: p.phone || '',
         role: p.role,
         createdAt: p.created_at,
         inscripciones: countByClient[p.id] || 0

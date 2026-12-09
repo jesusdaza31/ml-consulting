@@ -122,10 +122,11 @@
                                 <th>Correo</th>
                                 <th>Registrado</th>
                                 <th>Inscripciones</th>
+                                <th style="text-align:right">Acciones</th>
                             </tr>
                         </thead>
                         <tbody id="clientsBody">
-                            <tr><td colspan="4" class="admin-loading">Cargando…</td></tr>
+                            <tr><td colspan="5" class="admin-loading">Cargando…</td></tr>
                         </tbody>
                     </table>
                 </div>
@@ -296,6 +297,21 @@
                 <i class="fa-solid fa-xmark"></i>
             </button>
             <div id="modalBody"></div>
+        </div>
+    </div>
+
+    <!-- MODAL DE ADVERTENCIA / CONFIRMACIÓN -->
+    <div class="admin-modal admin-confirm-modal" id="adminConfirmModal" hidden role="dialog" aria-modal="true" aria-labelledby="confirmModalTitle">
+        <div class="admin-modal-card admin-confirm-card">
+            <div class="admin-confirm-icon warn" id="confirmModalIcon">
+                <i class="fa-solid fa-triangle-exclamation"></i>
+            </div>
+            <h3 class="admin-confirm-title" id="confirmModalTitle">Advertencia</h3>
+            <p class="admin-confirm-message" id="confirmModalMessage"></p>
+            <div class="admin-confirm-actions">
+                <button type="button" class="admin-btn admin-btn-secondary" id="confirmModalCancel">Cancelar</button>
+                <button type="button" class="admin-btn admin-btn-primary" id="confirmModalAccept">Confirmar</button>
+            </div>
         </div>
     </div>
 

@@ -1,9 +1,10 @@
 const { requireAuth, requireAdmin } = require('../../lib/auth');
 const { supabaseAdmin } = require('../../lib/supabase');
+const { renameResource } = require('../../lib/rename-resource');
 const r2 = require('../../lib/r2');
 
 module.exports = async (req, res) => {
-  if (req.method !== 'DELETE') {
+  if (req.method !== 'DELETE' && req.method !== 'PUT') {
     return res.status(405).json({ error: 'Method not allowed' });
   }
 
@@ -11,6 +12,17 @@ module.exports = async (req, res) => {
 
   await requireAuth(req, res, async () => {
     await requireAdmin(req, res, async () => {
+      if (req.method === 'PUT') {
+        const result = await renameResource({
+          table: 'files',
+          id: fileId,
+          originalName: req.body && req.body.originalName,
+          notFoundMessage: 'Archivo no encontrado'
+        });
+        if (result.error) return res.status(result.status).json({ error: result.error });
+        return res.json(result.data);
+      }
+
       const { data: file, error } = await supabaseAdmin
         .from('files')
         .select('*')

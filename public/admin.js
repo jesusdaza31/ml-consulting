@@ -280,7 +280,7 @@ function renderClients() {
 
   const tbody = $('clientsBody');
   if (!list.length) {
-    tbody.innerHTML = '<tr><td colspan="4" class="admin-loading">No hay clientes registrados.</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="5" class="admin-loading">No hay clientes registrados.</td></tr>';
     return;
   }
   tbody.innerHTML = list.map(u =>
@@ -289,8 +289,108 @@ function renderClients() {
       '<td>' + escapeHtml(u.email) + '</td>' +
       '<td>' + escapeHtml(fmtDate(u.createdAt)) + '</td>' +
       '<td><span class="course-chip">' + (u.inscripciones || 0) + '</span></td>' +
+      '<td style="text-align:right;white-space:nowrap;">' +
+        '<div style="display:inline-flex;gap:6px;">' +
+          '<button type="button" class="icon-btn" title="Editar usuario" data-user-action="edit" data-user-id="' + escapeHtml(u.id) + '">' +
+            '<i class="fa-solid fa-pen"></i>' +
+          '</button>' +
+          '<button type="button" class="icon-btn danger" title="Eliminar usuario" data-user-action="delete" data-user-id="' + escapeHtml(u.id) + '">' +
+            '<i class="fa-solid fa-trash"></i>' +
+          '</button>' +
+        '</div>' +
+      '</td>' +
     '</tr>'
   ).join('');
+}
+
+function userEditForm(u) {
+  return '<h2 class="admin-modal-title">Editar usuario</h2>' +
+    '<form id="userEditForm" class="admin-form" data-user-id="' + escapeHtml(u.id) + '">' +
+      '<label class="admin-field">Nombre completo' +
+        '<input type="text" name="name" required value="' + escapeHtml(u.name || '') + '" placeholder="Nombre del usuario">' +
+      '</label>' +
+      '<label class="admin-field">Correo electrónico' +
+        '<input type="email" name="email" required value="' + escapeHtml(u.email || '') + '" placeholder="correo@ejemplo.com">' +
+      '</label>' +
+      '<div class="admin-form-row">' +
+        '<label class="admin-field">Teléfono' +
+          '<input type="tel" name="phone" value="' + escapeHtml(u.phone || '') + '" placeholder="Opcional">' +
+        '</label>' +
+        '<label class="admin-field">Rol' +
+          '<select name="role" class="admin-input">' +
+            '<option value="client"' + (u.role === 'client' ? ' selected' : '') + '>Cliente</option>' +
+            '<option value="admin"' + (u.role === 'admin' ? ' selected' : '') + '>Administrador</option>' +
+          '</select>' +
+        '</label>' +
+      '</div>' +
+      '<div class="admin-form-actions">' +
+        '<button type="button" class="admin-btn admin-btn-secondary" data-close-modal>Cancelar</button>' +
+        '<button type="submit" class="admin-btn admin-btn-primary">Guardar cambios</button>' +
+      '</div>' +
+    '</form>';
+}
+
+async function saveUser(e, userId) {
+  e.preventDefault();
+  const fd = new FormData(e.target);
+  const payload = {
+    name: String(fd.get('name') || '').trim(),
+    email: String(fd.get('email') || '').trim(),
+    phone: String(fd.get('phone') || '').trim(),
+    role: fd.get('role') === 'admin' ? 'admin' : 'client'
+  };
+
+  if (!payload.name || !payload.email) {
+    toast('Nombre y correo son obligatorios.', 'error');
+    return;
+  }
+
+  const confirmed = await showConfirmModal({
+    title: '¿Guardar cambios en la base de datos?',
+    message: 'Se actualizarán los datos de "' + payload.name + '" directamente en la base de datos (perfil y cuenta de acceso). ¿Deseas continuar?',
+    confirmText: 'Sí, guardar cambios',
+    variant: 'warn'
+  });
+  if (!confirmed) return;
+
+  const res = await api('/api/admin/users/' + encodeURIComponent(userId), {
+    method: 'PUT',
+    body: JSON.stringify(payload)
+  });
+
+  if (!res.ok) {
+    toast(res.data.error || 'No se pudo actualizar el usuario.', 'error');
+    return;
+  }
+
+  closeModal();
+  toast('Usuario actualizado en la base de datos.');
+  await loadAll();
+}
+
+async function deleteUser(userId) {
+  const u = state.users.find(x => x.id === userId);
+  if (!u) return;
+
+  const confirmed = await showConfirmModal({
+    title: '¿Eliminar usuario de la base de datos?',
+    message: 'Esta acción eliminará permanentemente a "' + u.name + '" (' + u.email + ') de la base de datos, incluyendo sus inscripciones y pagos asociados. Esta acción no se puede deshacer.',
+    confirmText: 'Sí, eliminar usuario',
+    variant: 'danger'
+  });
+  if (!confirmed) return;
+
+  const res = await api('/api/admin/users/' + encodeURIComponent(userId), {
+    method: 'DELETE'
+  });
+
+  if (!res.ok) {
+    toast(res.data.error || 'No se pudo eliminar el usuario.', 'error');
+    return;
+  }
+
+  toast('Usuario eliminado de la base de datos.');
+  await loadAll();
 }
 
 /* ---------- Cursos ---------- */
@@ -1141,6 +1241,7 @@ function renderVideosList() {
       '</div>' +
       '<div class="video-item-actions">' +
         '<button type="button" class="icon-btn" title="Vista previa" data-preview-video="' + v.id + '"><i class="fa-solid fa-play"></i></button>' +
+        '<button type="button" class="icon-btn" title="Cambiar nombre" data-rename-video="' + v.id + '"><i class="fa-solid fa-pen"></i></button>' +
         '<button type="button" class="icon-btn danger" title="Eliminar" data-del-video="' + v.id + '"><i class="fa-solid fa-trash"></i></button>' +
       '</div>' +
     '</div>'
@@ -1169,6 +1270,8 @@ function bindVideoEvents() {
   });
 
   $('videosList').addEventListener('click', e => {
+    const ren = e.target.closest('[data-rename-video]');
+    if (ren) { openRenameResourceModal('video', ren.dataset.renameVideo); return; }
     const del = e.target.closest('[data-del-video]');
     if (del) { if (confirm('¿Eliminar este video de la biblioteca?')) deleteVideo(del.dataset.delVideo); return; }
     const prev = e.target.closest('[data-preview-video]');
@@ -1311,6 +1414,8 @@ function bindImageEvents() {
   });
 
   $('imagesList').addEventListener('click', e => {
+    const ren = e.target.closest('[data-rename-image]');
+    if (ren) { openRenameResourceModal('image', ren.dataset.renameImage); return; }
     const del = e.target.closest('[data-del-image]');
     if (del) { if (confirm('¿Eliminar esta imagen de la biblioteca?')) deleteImage(del.dataset.delImage); return; }
     const prev = e.target.closest('[data-preview-image]');
@@ -1338,6 +1443,7 @@ function renderImagesList() {
         '<small>' + escapeHtml(formatBytes(img.size)) + ' · ' + escapeHtml(fmtDate(img.createdAt)) + '</small>' +
       '</div>' +
       '<div class="image-item-actions">' +
+        '<button type="button" class="icon-btn" title="Cambiar nombre" data-rename-image="' + img.id + '"><i class="fa-solid fa-pen"></i></button>' +
         '<button type="button" class="icon-btn danger" title="Eliminar" data-del-image="' + img.id + '"><i class="fa-solid fa-trash"></i></button>' +
       '</div>' +
     '</div>'
@@ -1475,6 +1581,8 @@ function bindFileEvents() {
   });
 
   $('filesList').addEventListener('click', e => {
+    const ren = e.target.closest('[data-rename-file]');
+    if (ren) { openRenameResourceModal('file', ren.dataset.renameFile); return; }
     const del = e.target.closest('[data-del-file]');
     if (del) { if (confirm('¿Eliminar este archivo de la biblioteca?')) deleteFile(del.dataset.delFile); return; }
     const prev = e.target.closest('[data-preview-file]');
@@ -1512,6 +1620,7 @@ function renderFilesList(filterCategory) {
       '</div>' +
       '<div class="file-item-actions">' +
         '<button type="button" class="icon-btn" title="Vista previa" data-preview-file="' + f.id + '"><i class="fa-solid fa-eye"></i></button>' +
+        '<button type="button" class="icon-btn" title="Cambiar nombre" data-rename-file="' + f.id + '"><i class="fa-solid fa-pen"></i></button>' +
         '<button type="button" class="icon-btn danger" title="Eliminar" data-del-file="' + f.id + '"><i class="fa-solid fa-trash"></i></button>' +
       '</div>' +
     '</div>';
@@ -1871,6 +1980,140 @@ function openTestimonialModal(item) {
 }
 
 /* ---------- Modal ---------- */
+
+function showConfirmModal({ title = '¿Confirmar acción?', message = '', confirmText = 'Confirmar', variant = 'warn' } = {}) {
+  const modal = $('adminConfirmModal');
+  const icon = $('confirmModalIcon');
+  const titleEl = $('confirmModalTitle');
+  const msgEl = $('confirmModalMessage');
+  const acceptBtn = $('confirmModalAccept');
+  const cancelBtn = $('confirmModalCancel');
+
+  if (!modal || !acceptBtn || !cancelBtn) {
+    return Promise.resolve(window.confirm(message || title));
+  }
+
+  titleEl.textContent = title;
+  msgEl.textContent = message;
+  acceptBtn.textContent = confirmText;
+
+  icon.className = 'admin-confirm-icon ' + (variant === 'danger' ? 'danger' : 'warn');
+  icon.innerHTML = variant === 'danger'
+    ? '<i class="fa-solid fa-trash-can"></i>'
+    : '<i class="fa-solid fa-triangle-exclamation"></i>';
+
+  acceptBtn.className = variant === 'danger'
+    ? 'admin-btn admin-btn-danger'
+    : 'admin-btn admin-btn-primary';
+
+  modal.hidden = false;
+  document.body.style.overflow = 'hidden';
+
+  return new Promise(resolve => {
+    let settled = false;
+    function cleanup(result) {
+      if (settled) return;
+      settled = true;
+      modal.hidden = true;
+      if ($('adminModal') && $('adminModal').hidden) {
+        document.body.style.overflow = '';
+      }
+      acceptBtn.removeEventListener('click', onAccept);
+      cancelBtn.removeEventListener('click', onCancel);
+      modal.removeEventListener('click', onBackdrop);
+      document.removeEventListener('keydown', onKeydown);
+      resolve(result);
+    }
+    function onAccept() { cleanup(true); }
+    function onCancel() { cleanup(false); }
+    function onBackdrop(e) { if (e.target === modal) cleanup(false); }
+    function onKeydown(e) { if (e.key === 'Escape') cleanup(false); }
+
+    acceptBtn.addEventListener('click', onAccept);
+    cancelBtn.addEventListener('click', onCancel);
+    modal.addEventListener('click', onBackdrop);
+    document.addEventListener('keydown', onKeydown);
+    cancelBtn.focus();
+  });
+}
+
+const RESOURCE_RENAME_META = {
+  video: { label: 'video', endpoint: '/api/admin/videos/', listKey: 'videos', render: () => renderVideosList() },
+  image: { label: 'imagen', endpoint: '/api/admin/images/', listKey: 'images', render: () => renderImagesList() },
+  file: {
+    label: 'archivo',
+    endpoint: '/api/admin/files/',
+    listKey: 'files',
+    render: () => {
+      const active = document.querySelector('.file-filter-btn.active');
+      renderFilesList(active ? active.dataset.filter : '');
+    }
+  }
+};
+
+function openRenameResourceModal(type, id) {
+  const meta = RESOURCE_RENAME_META[type];
+  if (!meta) return;
+  const item = (state[meta.listKey] || []).find(x => x.id === id);
+  if (!item) return;
+
+  openModal(
+    '<h2 class="admin-modal-title">Cambiar nombre de ' + escapeHtml(meta.label) + '</h2>' +
+    '<form id="renameResourceForm" class="admin-form" data-resource-type="' + escapeHtml(type) + '" data-resource-id="' + escapeHtml(id) + '">' +
+      '<label class="admin-field">Nuevo nombre guardado' +
+        '<input type="text" name="originalName" id="renameResourceInput" required maxlength="180" value="' + escapeHtml(item.originalName || '') + '" placeholder="Nombre del recurso">' +
+      '</label>' +
+      '<div class="admin-form-actions">' +
+        '<button type="button" class="admin-btn admin-btn-secondary" data-close-modal>Cancelar</button>' +
+        '<button type="submit" class="admin-btn admin-btn-primary">Guardar nombre</button>' +
+      '</div>' +
+    '</form>'
+  );
+
+  const input = $('renameResourceInput');
+  if (input) {
+    input.focus();
+    input.select();
+  }
+}
+
+async function saveResourceRename(e, type, id) {
+  e.preventDefault();
+  const meta = RESOURCE_RENAME_META[type];
+  if (!meta) return;
+  const item = (state[meta.listKey] || []).find(x => x.id === id);
+  if (!item) return;
+
+  const fd = new FormData(e.target);
+  const newName = String(fd.get('originalName') || '').trim();
+  if (!newName) {
+    toast('El nombre no puede estar vacío.', 'error');
+    return;
+  }
+
+  const confirmed = await showConfirmModal({
+    title: '¿Guardar nuevo nombre en la base de datos?',
+    message: 'Se cambiará el nombre guardado de "' + (item.originalName || '') + '" a "' + newName + '" en la base de datos. Los enlaces y cursos existentes seguirán funcionando.',
+    confirmText: 'Sí, guardar nombre',
+    variant: 'warn'
+  });
+  if (!confirmed) return;
+
+  const res = await api(meta.endpoint + encodeURIComponent(id), {
+    method: 'PUT',
+    body: JSON.stringify({ originalName: newName })
+  });
+
+  if (!res.ok) {
+    toast(res.data.error || 'No se pudo cambiar el nombre.', 'error');
+    return;
+  }
+
+  item.originalName = (res.data && res.data.originalName) || newName;
+  meta.render();
+  closeModal();
+  toast('Nombre actualizado en la base de datos.');
+}
 
 function openModal(html) {
   $('modalBody').innerHTML = html;
@@ -3452,6 +3695,8 @@ function bindEvents() {
     else if (form.id === 'inscribirForm') inscribirCliente(e, form.dataset.courseId);
     else if (form.id === 'contentForm') saveContenido(e);
     else if (form.id === 'paymentForm') savePayment(e);
+    else if (form.id === 'userEditForm') saveUser(e, form.dataset.userId);
+    else if (form.id === 'renameResourceForm') saveResourceRename(e, form.dataset.resourceType, form.dataset.resourceId);
   });
 
   $('modalBody').addEventListener('input', e => {
@@ -3540,6 +3785,21 @@ function bindEvents() {
     state.clientsFilter = e.target.value;
     renderClients();
   });
+
+  if ($('clientsBody')) {
+    $('clientsBody').addEventListener('click', e => {
+      const btn = e.target.closest('[data-user-action]');
+      if (!btn) return;
+      const action = btn.dataset.userAction;
+      const userId = btn.dataset.userId;
+      if (action === 'edit') {
+        const u = state.users.find(x => x.id === userId);
+        if (u) openModal(userEditForm(u));
+      } else if (action === 'delete') {
+        deleteUser(userId);
+      }
+    });
+  }
 
   if ($('addPaymentBtn')) {
     $('addPaymentBtn').addEventListener('click', () => openModal(paymentForm()));

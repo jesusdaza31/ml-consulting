@@ -95,6 +95,14 @@ app.get('/api/admin/users', (req, res) => {
   else res.status(500).json({ error: 'Function not found' });
 });
 
+app.put('/api/admin/users/:id', (req, res) => {
+  bridgeParams(req, res, loadFunction('./api/admin/users/[id]'));
+});
+
+app.delete('/api/admin/users/:id', (req, res) => {
+  bridgeParams(req, res, loadFunction('./api/admin/users/[id]'));
+});
+
 // Admin - Dashboard
 app.get('/api/admin/dashboard', (req, res) => {
   const fn = loadFunction('./api/admin/dashboard');
@@ -192,6 +200,10 @@ app.post('/api/admin/videos/confirm', (req, res) => {
   else res.status(500).json({ error: 'Function not found' });
 });
 
+app.put('/api/admin/videos/:id', (req, res) => {
+  bridgeParams(req, res, loadFunction('./api/admin/videos/[id]'));
+});
+
 app.delete('/api/admin/videos/:id', (req, res) => {
   bridgeParams(req, res, loadFunction('./api/admin/videos/[id]'));
 });
@@ -215,6 +227,10 @@ app.post('/api/admin/images/confirm', (req, res) => {
   else res.status(500).json({ error: 'Function not found' });
 });
 
+app.put('/api/admin/images/:id', (req, res) => {
+  bridgeParams(req, res, loadFunction('./api/admin/images/[id]'));
+});
+
 app.delete('/api/admin/images/:id', (req, res) => {
   bridgeParams(req, res, loadFunction('./api/admin/images/[id]'));
 });
@@ -236,6 +252,10 @@ app.post('/api/admin/files/confirm', (req, res) => {
   const fn = loadFunction('./api/admin/files/confirm');
   if (fn) fn(req, res);
   else res.status(500).json({ error: 'Function not found' });
+});
+
+app.put('/api/admin/files/:id', (req, res) => {
+  bridgeParams(req, res, loadFunction('./api/admin/files/[id]'));
 });
 
 app.delete('/api/admin/files/:id', (req, res) => {
