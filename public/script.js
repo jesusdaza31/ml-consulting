@@ -1768,7 +1768,7 @@ function initHolidayAudio() {
 
         const particles = [];
         const trail = [];
-        const startTime = performance.now();
+        let startTime = null;
         let arrived = false;
 
         const spawnSparkle = (x, y, vx, vy, size, life, color) => {
@@ -1811,29 +1811,31 @@ function initHolidayAudio() {
         };
 
         const tick = (now) => {
-            const elapsed = now - startTime;
-            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            try {
+                if (startTime === null) startTime = now;
+                const elapsed = Math.max(0, now - startTime);
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-            // Fase 1: Ignición en el logo
-            if (elapsed < IGNITION_MS) {
-                const p = elapsed / IGNITION_MS;
-                const radius = 8 + Math.sin(p * Math.PI) * 12;
-                const grad = ctx.createRadialGradient(
-                    start.x,
-                    start.y,
-                    0,
-                    start.x,
-                    start.y,
-                    radius * 2
-                );
-                grad.addColorStop(0, "rgba(255, 251, 235, 0.98)");
-                grad.addColorStop(0.45, "rgba(212, 168, 75, 0.78)");
-                grad.addColorStop(1, "rgba(200, 167, 107, 0)");
-                ctx.fillStyle = grad;
-                ctx.beginPath();
-                ctx.arc(start.x, start.y, radius * 2, 0, Math.PI * 2);
-                ctx.fill();
-            }
+                // Fase 1: Ignición en el logo
+                if (elapsed < IGNITION_MS) {
+                    const p = elapsed / IGNITION_MS;
+                    const radius = Math.max(1, 8 + Math.sin(p * Math.PI) * 12);
+                    const grad = ctx.createRadialGradient(
+                        start.x,
+                        start.y,
+                        0,
+                        start.x,
+                        start.y,
+                        radius * 2
+                    );
+                    grad.addColorStop(0, "rgba(255, 251, 235, 0.98)");
+                    grad.addColorStop(0.45, "rgba(212, 168, 75, 0.78)");
+                    grad.addColorStop(1, "rgba(200, 167, 107, 0)");
+                    ctx.fillStyle = grad;
+                    ctx.beginPath();
+                    ctx.arc(start.x, start.y, radius * 2, 0, Math.PI * 2);
+                    ctx.fill();
+                }
 
             // Fase 2: Vuelo de la estrella fugaz
             if (elapsed >= IGNITION_MS && elapsed <= IGNITION_MS + FLIGHT_MS) {
@@ -1937,6 +1939,11 @@ function initHolidayAudio() {
                 rafId = requestAnimationFrame(tick);
             } else {
                 rafId = null;
+            }
+            } catch (_err) {
+                logoEl.classList.remove("logo-igniting");
+                rafId = null;
+                timers.push(window.setTimeout(runCycle, 1200));
             }
         };
 
