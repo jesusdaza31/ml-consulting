@@ -10,7 +10,9 @@ const crypto = require('crypto');
 
 const DEFAULT_REVIEW_URL = 'https://share.google/4KZn5J8nzcc12GV5r';
 const CACHE_TTL_MS = 6 * 60 * 60 * 1000; // 6 horas
-const CACHE_FILE = path.join(__dirname, 'data', 'google-reviews-cache.json');
+const CACHE_FILE = process.env.VERCEL
+  ? path.join('/tmp', 'ml-consulting-data', 'google-reviews-cache.json')
+  : path.join(__dirname, 'data', 'google-reviews-cache.json');
 
 let memoryCache = null;
 

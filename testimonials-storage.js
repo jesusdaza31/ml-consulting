@@ -8,7 +8,9 @@ const path = require('path');
 const fs = require('fs');
 const crypto = require('crypto');
 
-const DATA_DIR = path.join(__dirname, 'data');
+const DATA_DIR = process.env.VERCEL
+  ? path.join('/tmp', 'ml-consulting-data')
+  : path.join(__dirname, 'data');
 const TESTIMONIALS_FILE = path.join(DATA_DIR, 'testimonials.json');
 
 // Inicializar Supabase si las credenciales están presentes
@@ -27,7 +29,12 @@ try {
 }
 
 function ensureDataDir() {
-  if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
+  try {
+    if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
+    return true;
+  } catch (e) {
+    return false;
+  }
 }
 
 const DEFAULT_TESTIMONIALS = [
@@ -94,12 +101,12 @@ const DEFAULT_TESTIMONIALS = [
 ];
 
 function readLocalTestimonials() {
-  ensureDataDir();
-  if (!fs.existsSync(TESTIMONIALS_FILE)) {
-    writeLocalTestimonials(DEFAULT_TESTIMONIALS);
-    return DEFAULT_TESTIMONIALS;
-  }
   try {
+    ensureDataDir();
+    if (!fs.existsSync(TESTIMONIALS_FILE)) {
+      writeLocalTestimonials(DEFAULT_TESTIMONIALS);
+      return DEFAULT_TESTIMONIALS;
+    }
     const data = JSON.parse(fs.readFileSync(TESTIMONIALS_FILE, 'utf8'));
     return Array.isArray(data) ? data : DEFAULT_TESTIMONIALS;
   } catch (e) {
@@ -108,10 +115,14 @@ function readLocalTestimonials() {
 }
 
 function writeLocalTestimonials(items) {
-  ensureDataDir();
-  const tmp = TESTIMONIALS_FILE + '.tmp';
-  fs.writeFileSync(tmp, JSON.stringify(items, null, 2), 'utf8');
-  fs.renameSync(tmp, TESTIMONIALS_FILE);
+  try {
+    if (!ensureDataDir()) return;
+    const tmp = TESTIMONIALS_FILE + '.tmp';
+    fs.writeFileSync(tmp, JSON.stringify(items, null, 2), 'utf8');
+    fs.renameSync(tmp, TESTIMONIALS_FILE);
+  } catch (e) {
+    // Ignorar en entornos read-only
+  }
 }
 
 function mapTestimonialRow(item) {
