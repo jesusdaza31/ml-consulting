@@ -1574,3 +1574,354 @@ function initHolidayAudio() {
         }
     });
 }
+
+/* ======================================================
+   ESTRELLA FUGAZ NAVIDEÑA (LOGO → ÁRBOL EN DESKTOP Y MÓVIL)
+====================================================== */
+
+(function initHeroShootingStar() {
+    const canvas = document.getElementById("shootingStarCanvas");
+    const logoEl = document.querySelector(".header .logo-img");
+    const trees = Array.from(document.querySelectorAll(".hero-christmas-tree"));
+    if (!canvas || !logoEl || trees.length === 0) return;
+
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    const setAllTreesLit = (lit) => {
+        trees.forEach((tree) => {
+            const star = tree.querySelector("[data-tree-star]");
+            if (star) star.classList.toggle("crowned", lit);
+            tree.querySelectorAll("[data-tree-row]").forEach((rowEl) => {
+                rowEl.classList.toggle("lit", lit);
+            });
+        });
+    };
+
+    const prefersReduced =
+        window.matchMedia &&
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    if (prefersReduced) {
+        setAllTreesLit(true);
+        return;
+    }
+
+    const IGNITION_MS = 420;
+    const FLIGHT_MS = 3800;
+    const ROW_CASCADE_MS = 110;
+    const HOLD_AFTER_ARRIVAL_MS = 4300;
+
+    let rafId = null;
+    const timers = [];
+
+    const clearAllTimers = () => {
+        while (timers.length > 0) {
+            const id = timers.pop();
+            if (id !== undefined) window.clearTimeout(id);
+        }
+    };
+
+    const resizeCanvas = () => {
+        const w = window.innerWidth;
+        const h = window.innerHeight;
+        if (w === 0 || h === 0) return;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = w * dpr;
+        canvas.height = h * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+
+    const catmullRomPoint = (pts, t) => {
+        const n = pts.length - 1;
+        const scaled = Math.max(0, Math.min(n - 0.0001, t * n));
+        const i = Math.floor(scaled);
+        const u = scaled - i;
+
+        const p0 = pts[Math.max(0, i - 1)];
+        const p1 = pts[i];
+        const p2 = pts[Math.min(n, i + 1)];
+        const p3 = pts[Math.min(n, i + 2)];
+
+        const u2 = u * u;
+        const u3 = u2 * u;
+
+        return {
+            x:
+                0.5 *
+                (2 * p1.x +
+                    (-p0.x + p2.x) * u +
+                    (2 * p0.x - 5 * p1.x + 4 * p2.x - p3.x) * u2 +
+                    (-p0.x + 3 * p1.x - 3 * p2.x + p3.x) * u3),
+            y:
+                0.5 *
+                (2 * p1.y +
+                    (-p0.y + p2.y) * u +
+                    (2 * p0.y - 5 * p1.y + 4 * p2.y - p3.y) * u2 +
+                    (-p0.y + 3 * p1.y - 3 * p2.y + p3.y) * u3),
+        };
+    };
+
+    const easeInOutSine = (t) => -(Math.cos(Math.PI * t) - 1) / 2;
+
+    const getActiveTarget = () => {
+        const activeTree = trees.find((el) => {
+            const r = el.getBoundingClientRect();
+            return r.width > 0 && r.height > 0;
+        });
+        if (!activeTree) return null;
+
+        const starAnchor = activeTree.querySelector("[data-tree-star-anchor]");
+        if (!starAnchor) return null;
+
+        const logoRect = logoEl.getBoundingClientRect();
+        const starRect = starAnchor.getBoundingClientRect();
+        if (logoRect.width === 0 || starRect.width === 0) return null;
+
+        const start = {
+            x: logoRect.left + logoRect.width / 2,
+            y: logoRect.top + logoRect.height / 2,
+        };
+        const end = {
+            x: starRect.left + starRect.width / 2,
+            y: starRect.top + starRect.height / 2,
+        };
+
+        // Si el árbol está fuera del área visible del viewport, esperar antes de lanzar
+        if (end.y < start.y || end.y > window.innerHeight + 60) {
+            return null;
+        }
+
+        const dx = end.x - start.x;
+        const dy = end.y - start.y;
+        const vw = window.innerWidth;
+
+        let waypoints;
+        if (dx > 280) {
+            // Trayectoria amplia en S para desktop (logo superior izq → árbol inferior der)
+            waypoints = [
+                start,
+                { x: start.x + dx * 0.2, y: start.y + dy * 0.1 + 26 },
+                { x: start.x + dx * 0.44, y: start.y + dy * 0.52 },
+                { x: start.x + dx * 0.68, y: start.y + dy * 0.34 },
+                { x: start.x + dx * 0.88, y: start.y + dy * 0.78 },
+                end,
+            ];
+        } else {
+            // Trayectoria en S elegante para móvil (logo superior izq → árbol centrado sobre botones)
+            waypoints = [
+                start,
+                { x: Math.min(vw - 36, vw * 0.78), y: start.y + dy * 0.2 },
+                { x: Math.max(32, vw * 0.18), y: start.y + dy * 0.46 },
+                { x: Math.min(vw - 36, vw * 0.76), y: start.y + dy * 0.74 },
+                end,
+            ];
+        }
+
+        return { activeTree, waypoints, start, end };
+    };
+
+    const runCycle = () => {
+        clearAllTimers();
+        if (rafId !== null) {
+            cancelAnimationFrame(rafId);
+            rafId = null;
+        }
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        if (document.hidden) {
+            timers.push(window.setTimeout(runCycle, 600));
+            return;
+        }
+
+        resizeCanvas();
+        const target = getActiveTarget();
+        if (!target) {
+            timers.push(window.setTimeout(runCycle, 500));
+            return;
+        }
+
+        const { activeTree, waypoints, start, end } = target;
+        setAllTreesLit(false);
+        logoEl.classList.add("logo-igniting");
+
+        const particles = [];
+        const trail = [];
+        const startTime = performance.now();
+        let arrived = false;
+
+        const spawnSparkle = (x, y, vx, vy, size, life, color) => {
+            particles.push({ x, y, vx, vy, size, life, maxLife: life, color });
+        };
+
+        const spawnArrivalBurst = (x, y) => {
+            const count = 16;
+            for (let i = 0; i < count; i++) {
+                const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.25;
+                const speed = 0.75 + Math.random() * 1.5;
+                spawnSparkle(
+                    x,
+                    y,
+                    Math.cos(angle) * speed,
+                    Math.sin(angle) * speed,
+                    1.6 + Math.random() * 1.8,
+                    26 + Math.random() * 14,
+                    i % 2 === 0 ? "#D4A84B" : "#FFFBEB"
+                );
+            }
+        };
+
+        const triggerCascade = () => {
+            const star = activeTree.querySelector("[data-tree-star]");
+            if (star) star.classList.add("crowned");
+
+            for (let row = 1; row <= 3; row++) {
+                const rowEl = activeTree.querySelector(`[data-tree-row="${row}"]`);
+                if (rowEl) {
+                    timers.push(
+                        window.setTimeout(() => {
+                            rowEl.classList.add("lit");
+                        }, (row - 1) * ROW_CASCADE_MS)
+                    );
+                }
+            }
+
+            timers.push(window.setTimeout(runCycle, HOLD_AFTER_ARRIVAL_MS));
+        };
+
+        const tick = (now) => {
+            const elapsed = now - startTime;
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // Fase 1: Ignición en el logo
+            if (elapsed < IGNITION_MS) {
+                const p = elapsed / IGNITION_MS;
+                const radius = 8 + Math.sin(p * Math.PI) * 12;
+                const grad = ctx.createRadialGradient(
+                    start.x,
+                    start.y,
+                    0,
+                    start.x,
+                    start.y,
+                    radius * 2
+                );
+                grad.addColorStop(0, "rgba(255, 251, 235, 0.98)");
+                grad.addColorStop(0.45, "rgba(212, 168, 75, 0.78)");
+                grad.addColorStop(1, "rgba(200, 167, 107, 0)");
+                ctx.fillStyle = grad;
+                ctx.beginPath();
+                ctx.arc(start.x, start.y, radius * 2, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            // Fase 2: Vuelo de la estrella fugaz
+            if (elapsed >= IGNITION_MS && elapsed <= IGNITION_MS + FLIGHT_MS) {
+                if (elapsed > IGNITION_MS + 180) {
+                    logoEl.classList.remove("logo-igniting");
+                }
+
+                const rawT = (elapsed - IGNITION_MS) / FLIGHT_MS;
+                const t = easeInOutSine(Math.min(1, rawT));
+                const pos = catmullRomPoint(waypoints, t);
+
+                trail.push({ x: pos.x, y: pos.y });
+                if (trail.length > 44) trail.shift();
+
+                if (trail.length > 1) {
+                    for (let i = 1; i < trail.length; i++) {
+                        const prev = trail[i - 1];
+                        const curr = trail[i];
+                        const ratio = i / trail.length;
+                        ctx.strokeStyle = `rgba(184, 134, 45, ${ratio * 0.78})`;
+                        ctx.lineWidth = ratio * 3.8;
+                        ctx.lineCap = "round";
+                        ctx.beginPath();
+                        ctx.moveTo(prev.x, prev.y);
+                        ctx.lineTo(curr.x, curr.y);
+                        ctx.stroke();
+                    }
+                }
+
+                if (Math.random() < 0.78) {
+                    spawnSparkle(
+                        pos.x + (Math.random() - 0.5) * 5,
+                        pos.y + (Math.random() - 0.5) * 5,
+                        (Math.random() - 0.5) * 0.45 - 0.15,
+                        (Math.random() - 0.5) * 0.45 + 0.1,
+                        1.2 + Math.random() * 1.6,
+                        22 + Math.random() * 14,
+                        Math.random() > 0.35 ? "#C89B3C" : "#F5D061"
+                    );
+                }
+
+                const headGlow = ctx.createRadialGradient(pos.x, pos.y, 0, pos.x, pos.y, 16);
+                headGlow.addColorStop(0, "rgba(255, 255, 255, 1)");
+                headGlow.addColorStop(0.32, "rgba(245, 208, 97, 0.92)");
+                headGlow.addColorStop(0.68, "rgba(168, 129, 60, 0.42)");
+                headGlow.addColorStop(1, "rgba(200, 167, 107, 0)");
+                ctx.fillStyle = headGlow;
+                ctx.beginPath();
+                ctx.arc(pos.x, pos.y, 16, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.fillStyle = "#FFFDF5";
+                ctx.beginPath();
+                ctx.arc(pos.x, pos.y, 2.8, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            // Fase 3: Llegada y coronación del árbol
+            if (elapsed > IGNITION_MS + FLIGHT_MS && !arrived) {
+                arrived = true;
+                logoEl.classList.remove("logo-igniting");
+                spawnArrivalBurst(end.x, end.y);
+                triggerCascade();
+            }
+
+            if (arrived && trail.length > 0) {
+                trail.shift();
+                for (let i = 1; i < trail.length; i++) {
+                    const prev = trail[i - 1];
+                    const curr = trail[i];
+                    const ratio = i / trail.length;
+                    ctx.strokeStyle = `rgba(184, 134, 45, ${ratio * 0.52})`;
+                    ctx.lineWidth = ratio * 2.8;
+                    ctx.lineCap = "round";
+                    ctx.beginPath();
+                    ctx.moveTo(prev.x, prev.y);
+                    ctx.lineTo(curr.x, curr.y);
+                    ctx.stroke();
+                }
+            }
+
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const pt = particles[i];
+                pt.x += pt.vx;
+                pt.y += pt.vy;
+                pt.life -= 1;
+                if (pt.life <= 0) {
+                    particles.splice(i, 1);
+                    continue;
+                }
+                const alpha = pt.life / pt.maxLife;
+                ctx.globalAlpha = alpha;
+                ctx.fillStyle = pt.color;
+                ctx.beginPath();
+                ctx.arc(pt.x, pt.y, pt.size * alpha, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.globalAlpha = 1;
+            }
+
+            if (!arrived || particles.length > 0 || trail.length > 0) {
+                rafId = requestAnimationFrame(tick);
+            } else {
+                rafId = null;
+            }
+        };
+
+        rafId = requestAnimationFrame(tick);
+    };
+
+    window.addEventListener("resize", resizeCanvas);
+    timers.push(window.setTimeout(runCycle, 450));
+})();
