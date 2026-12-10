@@ -642,6 +642,7 @@ function initTestimonialModalAndForm() {
     if (!modal) return;
 
     function openModal() {
+        prefillAuthenticatedNameFields(["testimonialName"]);
         modal.classList.add("active");
         modal.setAttribute("aria-hidden", "false");
         document.body.style.overflow = "hidden";
@@ -952,15 +953,20 @@ function getAuthenticatedUserName(user) {
 
 }
 
-function prefillAuthenticatedInquiryName() {
+function prefillAuthenticatedNameFields(ids = ["inquiryName", "testimonialName"]) {
 
-    const nameInput = document.getElementById("inquiryName");
+    if (!currentAuthUser) return;
 
-    if (!nameInput || !currentAuthUser) return;
+    const userName = getAuthenticatedUserName(currentAuthUser);
 
-    if (!nameInput.value.trim()) {
-        nameInput.value = getAuthenticatedUserName(currentAuthUser);
-    }
+    if (!userName) return;
+
+    ids.forEach(id => {
+        const input = document.getElementById(id);
+        if (input && !input.value.trim()) {
+            input.value = userName;
+        }
+    });
 
 }
 
@@ -988,7 +994,7 @@ function initAuth() {
 function renderAuth(user, inscripciones) {
 
     currentAuthUser = user || null;
-    prefillAuthenticatedInquiryName();
+    prefillAuthenticatedNameFields();
 
     const area = document.getElementById("navAuth");
 
@@ -1339,7 +1345,7 @@ function initServiceInquiryModal() {
         if (serviceSelectCtrl && selectedService) {
             serviceSelectCtrl.setValue(selectedService);
         }
-        prefillAuthenticatedInquiryName();
+        prefillAuthenticatedNameFields(["inquiryName"]);
         modal.classList.add("active");
         modal.setAttribute("aria-hidden", "false");
         document.body.style.overflow = "hidden";
