@@ -2670,9 +2670,9 @@ footer::before{
 }
 
 .payment-badges{
-    display:grid;
-    grid-template-columns:repeat(3, max-content);
-    justify-items:start;
+    display:flex;
+    flex-wrap:wrap;
+    align-items:center;
     gap:10px;
 }
 
@@ -2706,7 +2706,6 @@ footer::before{
 }
 
 /* Colores oficiales de marca al pasar el mouse */
-.pay-cashapp:hover svg{ fill:#00D632; }
 .pay-applepay:hover svg{ fill:#0A0A0A; }
 .pay-googlepay:hover svg{ fill:#4285F4; }
 .pay-visa:hover svg{ fill:#1A1F71; }
