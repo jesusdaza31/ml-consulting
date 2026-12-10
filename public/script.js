@@ -938,6 +938,32 @@ function escapeHtml(value) {
 
 }
 
+let currentAuthUser = null;
+
+function getAuthenticatedUserName(user) {
+
+    if (!user) return "";
+
+    const fullName = String(user.name || "").trim();
+
+    if (fullName) return fullName;
+
+    return user.email ? String(user.email).split("@")[0] : "";
+
+}
+
+function prefillAuthenticatedInquiryName() {
+
+    const nameInput = document.getElementById("inquiryName");
+
+    if (!nameInput || !currentAuthUser) return;
+
+    if (!nameInput.value.trim()) {
+        nameInput.value = getAuthenticatedUserName(currentAuthUser);
+    }
+
+}
+
 function initAuth() {
 
     const area = document.getElementById("navAuth");
@@ -960,6 +986,9 @@ function initAuth() {
 }
 
 function renderAuth(user, inscripciones) {
+
+    currentAuthUser = user || null;
+    prefillAuthenticatedInquiryName();
 
     const area = document.getElementById("navAuth");
 
@@ -1310,11 +1339,13 @@ function initServiceInquiryModal() {
         if (serviceSelectCtrl && selectedService) {
             serviceSelectCtrl.setValue(selectedService);
         }
+        prefillAuthenticatedInquiryName();
         modal.classList.add("active");
         modal.setAttribute("aria-hidden", "false");
         document.body.style.overflow = "hidden";
-        if (nameInput) {
-            setTimeout(() => nameInput.focus(), 120);
+        const focusTarget = nameInput && !nameInput.value.trim() ? nameInput : messageInput;
+        if (focusTarget) {
+            setTimeout(() => focusTarget.focus(), 120);
         }
     }
 

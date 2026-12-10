@@ -110,19 +110,39 @@ function renderSquareBtnPreview(paymentLink, price) {
 
 /* ---------- Sesión ---------- */
 
+function renderDashboardSkeleton() {
+  const dashStats = $('dashStats');
+  if (dashStats && !state.dashboard) {
+    dashStats.innerHTML = Array.from({ length: 6 }, () =>
+      '<div class="stat-card-skeleton" aria-hidden="true"></div>'
+    ).join('');
+  }
+  const porVencer = $('porVencer');
+  if (porVencer && !state.dashboard) {
+    porVencer.innerHTML = '<p class="admin-loading">Cargando resumen...</p>';
+  }
+}
+
 async function initSession() {
   try {
-    const sbUser = await checkAuth();
-    if (!sbUser) return;
+    renderDashboardSkeleton();
+    const token = await ensureSessionToken();
+    if (!token) {
+      window.location.href = '/login.html';
+      return;
+    }
 
-    const res = await api('/api/auth/me');
+    const [res, dashRes] = await Promise.all([
+      api('/api/auth/me'),
+      api('/api/admin/dashboard').catch(() => ({ ok: false, status: 500, data: {} }))
+    ]);
     if (res.status === 401 || res.status === 403 || !res.data.user || res.data.user.role !== 'admin') {
       window.location.href = '/login.html';
       return;
     }
     state.user = res.data.user;
     $('adminName').textContent = state.user.name;
-    await loadAll();
+    await loadAll(dashRes);
   } catch (e) {
     window.location.href = '/login.html';
   }
@@ -130,61 +150,115 @@ async function initSession() {
 
 /* ---------- Carga de datos ---------- */
 
-async function loadAll() {
-  const [dash, usersRes, coursesRes, videosRes, imagesRes, filesRes, paymentsRes, testimonialsRes] = await Promise.all([
-    api('/api/admin/dashboard'),
-    api('/api/admin/users'),
-    api('/api/admin/courses'),
-    api('/api/admin/videos').catch(() => ({ ok: false, status: 503, data: {} })),
-    api('/api/admin/images').catch(() => ({ ok: false, status: 503, data: {} })),
-    api('/api/admin/files').catch(() => ({ ok: false, status: 503, data: {} })),
-    api('/api/admin/payments').catch(() => ({ ok: false, status: 503, data: {} })),
-    api('/api/admin/testimonials').catch(() => ({ ok: false, status: 503, data: {} }))
+async function loadAll(preloadedDash) {
+  const dashPromise = preloadedDash
+    ? Promise.resolve(preloadedDash)
+    : api('/api/admin/dashboard').catch(() => ({ ok: false, status: 500, data: {} }));
+
+  const usersPromise = api('/api/admin/users').then(usersRes => {
+    if (!usersRes.ok) {
+      toast('No se pudieron cargar los clientes.', 'error');
+      return;
+    }
+    state.users = usersRes.data.users || [];
+    renderClients();
+  }).catch(() => {
+    toast('No se pudieron cargar los clientes.', 'error');
+  });
+
+  const coursesPromise = api('/api/admin/courses').then(coursesRes => {
+    if (!coursesRes.ok) {
+      toast('No se pudieron cargar los cursos.', 'error');
+      return;
+    }
+    state.courses = coursesRes.data.courses || [];
+    renderCourses();
+    renderSolicitudes();
+  }).catch(() => {
+    toast('No se pudieron cargar los cursos.', 'error');
+  });
+
+  const paymentsPromise = api('/api/admin/payments')
+    .catch(() => ({ ok: false, status: 503, data: {} }))
+    .then(paymentsRes => {
+      if (paymentsRes && paymentsRes.ok) {
+        state.payments = paymentsRes.data.payments || [];
+        state.paymentStats = paymentsRes.data.stats || null;
+      } else {
+        state.payments = [];
+        state.paymentStats = null;
+      }
+      renderPayments();
+    });
+
+  const testimonialsPromise = api('/api/admin/testimonials')
+    .catch(() => ({ ok: false, status: 503, data: {} }))
+    .then(testimonialsRes => {
+      if (testimonialsRes && testimonialsRes.ok) {
+        state.testimonials = testimonialsRes.data.testimonials || [];
+        state.testimonialCounts = testimonialsRes.data.counts || {
+          total: state.testimonials.length,
+          pending: state.testimonials.filter(t => t.status === 'pending').length,
+          approved: state.testimonials.filter(t => t.status === 'approved').length,
+          rejected: state.testimonials.filter(t => t.status === 'rejected').length
+        };
+      } else {
+        state.testimonials = [];
+        if (!state.testimonialCounts) {
+          state.testimonialCounts = { total: 0, pending: 0, approved: 0, rejected: 0 };
+        }
+      }
+      renderTestimonials();
+      renderDashboard();
+    });
+
+  const videosPromise = api('/api/admin/videos')
+    .catch(() => ({ ok: false, status: 503, data: {} }))
+    .then(videosRes => {
+      if (videosRes.ok) {
+        state.videos = videosRes.data.videos || [];
+        state.r2Configured = true;
+      } else {
+        state.videos = [];
+        state.r2Configured = false;
+      }
+      renderVideos();
+    });
+
+  const imagesPromise = api('/api/admin/images')
+    .catch(() => ({ ok: false, status: 503, data: {} }))
+    .then(imagesRes => {
+      state.images = imagesRes.ok ? (imagesRes.data.images || []) : [];
+      renderImages();
+    });
+
+  const filesPromise = api('/api/admin/files')
+    .catch(() => ({ ok: false, status: 503, data: {} }))
+    .then(filesRes => {
+      state.files = filesRes.ok ? (filesRes.data.files || []) : [];
+      renderFiles();
+    });
+
+  const dash = await dashPromise;
+  if (!dash.ok) {
+    toast('No se pudieron cargar los datos del resumen.', 'error');
+  } else {
+    state.dashboard = dash.data;
+    if (dash.data && dash.data.testimonialCounts) {
+      state.testimonialCounts = dash.data.testimonialCounts;
+    }
+    renderDashboard();
+  }
+
+  await Promise.allSettled([
+    usersPromise,
+    coursesPromise,
+    paymentsPromise,
+    testimonialsPromise,
+    videosPromise,
+    imagesPromise,
+    filesPromise
   ]);
-  if (!dash.ok || !usersRes.ok || !coursesRes.ok) {
-    toast('No se pudieron cargar los datos.', 'error');
-    return;
-  }
-  state.dashboard = dash.data;
-  state.users = usersRes.data.users || [];
-  state.courses = coursesRes.data.courses || [];
-  if (videosRes.ok) {
-    state.videos = videosRes.data.videos || [];
-    state.r2Configured = true;
-  } else {
-    state.videos = [];
-    state.r2Configured = false;
-  }
-  if (imagesRes.ok) {
-    state.images = imagesRes.data.images || [];
-  } else {
-    state.images = [];
-  }
-  if (filesRes.ok) {
-    state.files = filesRes.data.files || [];
-  } else {
-    state.files = [];
-  }
-  if (paymentsRes && paymentsRes.ok) {
-    state.payments = paymentsRes.data.payments || [];
-    state.paymentStats = paymentsRes.data.stats || null;
-  } else {
-    state.payments = [];
-    state.paymentStats = null;
-  }
-  if (testimonialsRes && testimonialsRes.ok) {
-    state.testimonials = testimonialsRes.data.testimonials || [];
-    state.testimonialCounts = testimonialsRes.data.counts || {
-      total: state.testimonials.length,
-      pending: state.testimonials.filter(t => t.status === 'pending').length,
-      approved: state.testimonials.filter(t => t.status === 'approved').length,
-      rejected: state.testimonials.filter(t => t.status === 'rejected').length
-    };
-  } else {
-    state.testimonials = [];
-    state.testimonialCounts = { total: 0, pending: 0, approved: 0, rejected: 0 };
-  }
-  render();
 }
 
 /* ---------- Tabs ---------- */
@@ -228,18 +302,19 @@ function render() {
 function renderDashboard() {
   const d = state.dashboard;
   if (!d) return;
+  const tCounts = d.testimonialCounts || state.testimonialCounts || { approved: 0, pending: 0 };
   const cards = [
     { v: 'v1', icon: 'fa-users', value: d.totalClientes, label: 'Total de clientes' },
     { v: 'v2', icon: 'fa-graduation-cap', value: d.totalCursos, label: 'Cursos y servicios' },
     { v: 'v3', icon: 'fa-user-check', value: d.totalInscripciones, label: 'Inscripciones activas' },
     { v: 'v4', icon: 'fa-chair', value: d.cuposLibresTotales, label: 'Cupos libres (cursos)' },
     { v: 'v5', icon: 'fa-bell', value: d.solicitudesPendientes, label: 'Solicitudes pendientes' },
-    { v: 'v1', icon: 'fa-comments', value: (state.testimonialCounts ? state.testimonialCounts.approved : 0) + (state.testimonialCounts && state.testimonialCounts.pending ? ' (' + state.testimonialCounts.pending + ' pend.)' : ''), label: 'Testimonios en inicio' }
+    { v: 'v1', icon: 'fa-comments', value: tCounts.approved + (tCounts.pending ? ' (' + tCounts.pending + ' pend.)' : ''), label: 'Testimonios en inicio' }
   ];
 
   const pendingTestimonialsBadge = $('pendingTestimonialsCount');
   if (pendingTestimonialsBadge) {
-    const pendingCount = state.testimonialCounts ? state.testimonialCounts.pending : 0;
+    const pendingCount = tCounts.pending || 0;
     pendingTestimonialsBadge.textContent = pendingCount;
     pendingTestimonialsBadge.style.display = pendingCount > 0 ? '' : 'none';
   }

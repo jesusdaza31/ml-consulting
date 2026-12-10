@@ -4289,5 +4289,20 @@ textarea:focus-visible{
     color: #fff;
 }
 
+/* ---------- KPI Skeleton ---------- */
+
+@keyframes adminShimmer {
+    0% { background-position: 200% 0; }
+    100% { background-position: -200% 0; }
+}
+
+.stat-card-skeleton {
+    min-height: 128px;
+    border-radius: 18px;
+    background: linear-gradient(90deg, rgba(63, 18, 32, .06) 25%, rgba(200, 167, 107, .16) 50%, rgba(63, 18, 32, .06) 75%);
+    background-size: 200% 100%;
+    animation: adminShimmer 1.35s ease-in-out infinite;
+}
+
 
 

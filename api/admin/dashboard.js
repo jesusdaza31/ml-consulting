@@ -16,10 +16,11 @@ module.exports = async (req, res) => {
 
   await requireAuth(req, res, async () => {
     await requireAdmin(req, res, async () => {
-      const [{ data: profiles }, { data: courses }, { data: inscripciones }] = await Promise.all([
+      const [{ data: profiles }, { data: courses }, { data: inscripciones }, { data: testimonials }] = await Promise.all([
         supabaseAdmin.from('profiles').select('id, name, role'),
         supabaseAdmin.from('courses').select('id, nombre, tipo, cupo_max, horas, duracion_dias'),
-        supabaseAdmin.from('inscripciones').select('id, course_id, client_id, estado, vencimiento, horas_asignadas, horas_usadas')
+        supabaseAdmin.from('inscripciones').select('id, course_id, client_id, estado, vencimiento, horas_asignadas, horas_usadas'),
+        supabaseAdmin.from('testimonials').select('status')
       ]);
 
       const totalClientes = (profiles || []).filter(p => p.role === 'client').length;
@@ -51,14 +52,26 @@ module.exports = async (req, res) => {
         .filter(a => a.diasRestantes !== null && a.diasRestantes <= 7)
         .sort((a, b) => a.diasRestantes - b.diasRestantes);
 
+      const activeByCourse = {};
+      activas.forEach(i => {
+        activeByCourse[i.course_id] = (activeByCourse[i.course_id] || 0) + 1;
+      });
+
       const cuposLibresTotales = (courses || []).reduce((sum, c) => {
         if (c.tipo !== 'curso' || !c.cupo_max) return sum;
-        const active = activas.filter(i => i.course_id === c.id).length;
+        const active = activeByCourse[c.id] || 0;
         return sum + Math.max(0, c.cupo_max - active);
       }, 0);
 
       const cursosIlimitados = (courses || []).filter(c => c.tipo === 'curso' && !c.cupo_max).length;
       const solicitudesPendientes = (inscripciones || []).filter(i => i.estado === 'pendiente').length;
+      const tList = testimonials || [];
+      const testimonialCounts = {
+        total: tList.length,
+        pending: tList.filter(t => t.status === 'pending').length,
+        approved: tList.filter(t => t.status === 'approved').length,
+        rejected: tList.filter(t => t.status === 'rejected').length
+      };
 
       res.json({
         totalClientes,
@@ -67,6 +80,7 @@ module.exports = async (req, res) => {
         cuposLibresTotales,
         cursosIlimitados,
         solicitudesPendientes,
+        testimonialCounts,
         porVencer
       });
     });

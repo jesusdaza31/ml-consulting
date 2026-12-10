@@ -324,12 +324,22 @@ app.get('/api/admin/users', requireAdmin, (req, res) => {
    API ADMIN: dashboard, cursos, inscripciones
 ============================================= */
 
-app.get('/api/admin/dashboard', requireAdmin, (req, res) => {
+app.get('/api/admin/dashboard', requireAdmin, async (req, res) => {
   const stats = courses.dashboardStats(
     users.filter(u => u.role === 'client').length,
     clientsNameMap()
   );
-  res.json(stats);
+  let testimonialCounts = { total: 0, pending: 0, approved: 0, rejected: 0 };
+  try {
+    const testimonials = await testimonialsStorage.getAllTestimonials();
+    testimonialCounts = {
+      total: testimonials.length,
+      pending: testimonials.filter(t => t.status === 'pending').length,
+      approved: testimonials.filter(t => t.status === 'approved').length,
+      rejected: testimonials.filter(t => t.status === 'rejected').length
+    };
+  } catch (e) { /* fallback to zero counts */ }
+  res.json({ ...stats, testimonialCounts });
 });
 
 app.get('/api/admin/courses', requireAdmin, (req, res) => {
